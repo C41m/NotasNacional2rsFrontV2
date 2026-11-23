@@ -19,7 +19,7 @@ import { ApiService } from '../../services/api.service';
 import { ToastService } from '../../services/toast.service';
 import { Company } from '../../models/company.model';
 import { NotaDetalhe, NotaResumo, notaRoleLabel } from '../../models/nota.model';
-import { formatCnpj, formatCurrency, formatDate, formatMesAno } from '../../shared/format';
+import { formatCnpj, formatCurrency, formatDate, formatMesAno, formatMesAnoNum } from '../../shared/format';
 
 interface LazyEvent {
   first?: number;
@@ -70,6 +70,10 @@ export class NotasListComponent implements OnInit {
   readonly competenciaFinal = signal<Date | null>(null);
   readonly role = signal<string | null>(null);
   readonly search = signal('');
+  readonly soCanceladas = signal(false);
+  readonly soSemXml = signal(false);
+  readonly soSemCompetencia = signal(false);
+  readonly issSemAliquota = signal(false);
 
   readonly roleOptions = [
     { label: 'Todas', value: null },
@@ -83,11 +87,13 @@ export class NotasListComponent implements OnInit {
   readonly xmlText = signal('');
   readonly xmlLoading = signal(false);
   readonly downloadingXml = signal(false);
+  readonly downloadingDanfse = signal(false);
 
   readonly formatCnpj = formatCnpj;
   readonly formatCurrency = formatCurrency;
   readonly formatDate = formatDate;
   readonly formatMesAno = formatMesAno;
+  readonly formatMesAnoNum = formatMesAnoNum;
   readonly notaRoleLabel = notaRoleLabel;
 
   readonly page = computed(() => Math.floor(this.first() / this.rows()) + 1);
@@ -100,8 +106,12 @@ export class NotasListComponent implements OnInit {
     }
     if (this.competenciaInicial()) out.push({ label: 'Competência de', value: this.mesAno(this.competenciaInicial()) });
     if (this.competenciaFinal()) out.push({ label: 'Competência até', value: this.mesAno(this.competenciaFinal()) });
-    if (this.role()) out.push({ label: 'Papel', value: this.role() === 'prestado' ? 'Prestadas' : 'Tomadas' });
+    if (this.role()) out.push({ label: 'Tipo', value: this.role() === 'prestado' ? 'Prestadas' : 'Tomadas' });
     if (this.search().trim()) out.push({ label: 'Busca', value: this.search().trim() });
+    if (this.soCanceladas()) out.push({ label: 'Canceladas', value: 'só notas com evento de cancelamento' });
+    if (this.soSemXml()) out.push({ label: 'Sem XML', value: 'só notas sem XML original' });
+    if (this.soSemCompetencia()) out.push({ label: 'Sem competência', value: 'só notas sem competência gravada' });
+    if (this.issSemAliquota()) out.push({ label: 'ISS sem alíquota', value: 'valor de ISS sem alíquota informada' });
     return out;
   });
 
@@ -123,6 +133,11 @@ export class NotasListComponent implements OnInit {
     if (fim) this.competenciaFinal.set(this.parseMes(fim));
     const role = q.get('role');
     if (role) this.role.set(role);
+    const truthy = (v: string | null) => v === 'true' || v === '1';
+    if (truthy(q.get('so_canceladas'))) this.soCanceladas.set(true);
+    if (truthy(q.get('so_sem_xml'))) this.soSemXml.set(true);
+    if (truthy(q.get('so_sem_competencia'))) this.soSemCompetencia.set(true);
+    if (truthy(q.get('iss_sem_aliquota'))) this.issSemAliquota.set(true);
   }
 
   private parseMes(yyyyMm: string): Date | null {
@@ -156,7 +171,11 @@ export class NotasListComponent implements OnInit {
       competencia_inicio: this.mesParaYYYYMM(this.competenciaInicial()),
       competencia_fim: this.mesParaYYYYMM(this.competenciaFinal()),
       role: this.role(),
-      search: this.search().trim() || null
+      search: this.search().trim() || null,
+      so_canceladas: this.soCanceladas() || null,
+      so_sem_xml: this.soSemXml() || null,
+      so_sem_competencia: this.soSemCompetencia() || null,
+      iss_sem_aliquota: this.issSemAliquota() || null
     };
     this.api.listNotas(filtros, this.page(), this.rows(), this.sortField(), this.sortOrder() === 1 ? 'asc' : 'desc').subscribe({
       next: res => {
@@ -202,6 +221,10 @@ export class NotasListComponent implements OnInit {
     this.competenciaFinal.set(null);
     this.role.set(null);
     this.search.set('');
+    this.soCanceladas.set(false);
+    this.soSemXml.set(false);
+    this.soSemCompetencia.set(false);
+    this.issSemAliquota.set(false);
     this.first.set(0);
     this.load();
   }
@@ -263,7 +286,7 @@ export class NotasListComponent implements OnInit {
     });
   }
 
-  downloadXml(nota: NotaDetalhe): void {
+  downloadXml(nota: NotaResumo | NotaDetalhe): void {
     this.downloadingXml.set(true);
     this.api.downloadNotaXml(nota.id).subscribe({
       next: blob => {
@@ -278,6 +301,27 @@ export class NotasListComponent implements OnInit {
       error: () => {
         this.toast.error('Falha ao baixar o XML.', 'Erro');
         this.downloadingXml.set(false);
+      }
+    });
+  }
+
+  // DANFSe (PDF) via serviço externo (calculadora-rtc-gerador-danfse).
+  // Backend faz o proxy e traduz a situação da nota para o parâmetro `stc`.
+  downloadDanfse(nota: NotaResumo | NotaDetalhe): void {
+    this.downloadingDanfse.set(true);
+    this.api.downloadNotaDanfse(nota.id).subscribe({
+      next: blob => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `DANFSe_${nota.chave_acesso || nota.numero_nfse || nota.id}.pdf`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+        this.downloadingDanfse.set(false);
+      },
+      error: () => {
+        this.toast.error('Falha ao gerar o DANFSe (PDF).', 'Erro');
+        this.downloadingDanfse.set(false);
       }
     });
   }

@@ -1,0 +1,408 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Análise por empresa</h1>
+    <p class="page-subtitle">{{ subtitleEmpresa() }}</p>
+  </div>
+  <p-button
+    label="Ver notas"
+    icon="pi pi-arrow-right"
+    [outlined]="true"
+    severity="secondary"
+    size="small"
+    pTooltip="Notas Salvas filtradas por esta empresa"
+    tooltipPosition="top"
+    [routerLink]="['/notas']"
+    [queryParams]="empresaId() ? { empresa_id: empresaId() } : {}"
+  />
+</div>
+
+<section class="section">
+  <div class="dash-filtros">
+    <div class="field">
+      <label class="field-label" for="ana-empresa">Empresa</label>
+      <p-select
+        inputId="ana-empresa"
+        [options]="empresasOptions()"
+        [ngModel]="empresaId()"
+        (ngModelChange)="onEmpresaChange($event)"
+        optionLabel="nome"
+        optionValue="id"
+        [showClear]="false"
+        [filter]="true"
+        filterBy="nome"
+        [virtualScroll]="true"
+        [virtualScrollItemSize]="46"
+        placeholder="Escolha a empresa"
+        styleClass="w-full select-empresa-filter"
+        filterPlaceholder="Buscar empresa…"
+        [disabled]="loading()"
+      />
+    </div>
+    <div class="field">
+      <label class="field-label" for="ana-tipo">Tipo</label>
+      <p-select
+        inputId="ana-tipo"
+        [options]="roleOptions"
+        [ngModel]="role()"
+        (ngModelChange)="onRoleChange($event)"
+        optionLabel="label"
+        optionValue="value"
+        [showClear]="false"
+        placeholder="Todas"
+        styleClass="w-full"
+        [disabled]="loading()"
+      />
+    </div>
+    <div class="field">
+      <label class="field-label" for="ana-ini">Competência inicial</label>
+      <p-datepicker
+        inputId="ana-ini"
+        [ngModel]="competenciaInicial()"
+        (ngModelChange)="onCompetenciaInicialChange($event)"
+        view="month"
+        selectionMode="single"
+        dateFormat="mm/yy"
+        [showIcon]="true"
+        iconDisplay="input"
+        [appendTo]="'body'"
+        placeholder="mm/aaaa"
+        inputStyleClass="w-full"
+        [disabled]="loading()"
+      />
+    </div>
+    <div class="field">
+      <label class="field-label" for="ana-fim">Competência final</label>
+      <p-datepicker
+        inputId="ana-fim"
+        [ngModel]="competenciaFinal()"
+        (ngModelChange)="onCompetenciaFinalChange($event)"
+        view="month"
+        selectionMode="single"
+        dateFormat="mm/yy"
+        [showIcon]="true"
+        iconDisplay="input"
+        [appendTo]="'body'"
+        placeholder="mm/aaaa"
+        inputStyleClass="w-full"
+        [disabled]="loading()"
+      />
+    </div>
+    <div class="field field-end">
+      <div class="inline-gap">
+        <p-button label="Limpar filtros" [text]="true" severity="secondary" size="small" [disabled]="loading()" (onClick)="clearFilters()" />
+        <p-button
+          label="Aplicar"
+          icon="pi pi-check"
+          size="small"
+          [loading]="loading()"
+          [disabled]="janelaInvalida() || loading()"
+          pTooltip="Aplica os filtros escolhidos"
+          tooltipPosition="top"
+          (onClick)="applyFilters()"
+        />
+      </div>
+    </div>
+  </div>
+  @if (janelaInvalida()) {
+    <p class="filtros-dica filtros-erro" role="alert">A competência inicial não pode ser maior que a final. Ajuste as datas para habilitar Aplicar.</p>
+  } @else if (pendingApply()) {
+    <p class="filtros-dica filtros-sujos" role="status">Filtros alterados — clique em <strong>Aplicar</strong> para atualizar a análise.</p>
+  } @else {
+    <p class="filtros-dica">Escolha os filtros e clique em <strong>Aplicar</strong> · <kbd>/</kbd> foca a empresa · <kbd>r</kbd> aplica @if (ultimaAtualizacao()) { · <span class="text-dim">Atualizado às {{ ultimaAtualizacao() | date: 'HH:mm' }}</span> }</p>
+  }
+</section>
+
+@if (initialLoading()) {
+  <div class="section" aria-busy="true">
+    <div class="stack-sm">
+      <p-skeleton width="100%" height="2.5rem" />
+      <p-skeleton width="100%" height="4rem" />
+      <p-skeleton width="100%" height="17.5rem" />
+    </div>
+  </div>
+} @else if (error() && !data()) {
+  <div class="callout callout-danger callout-center" role="alert">
+    <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+    <div>
+      <strong>Não foi possível carregar a análise</strong>
+      <span>{{ error() }}</span>
+    </div>
+    <p-button label="Tentar novamente" icon="pi pi-refresh" size="small" [outlined]="true" class="push-right" (onClick)="load()" />
+  </div>
+} @else if (data(); as d) {
+  @if (loading()) {
+    <div class="updating-strip" role="status" aria-live="polite" aria-busy="true">
+      <i class="pi pi-spin pi-spinner updating-spin" aria-hidden="true"></i>
+      <div class="updating-text">
+        <strong>Carregando nova análise…</strong>
+        <span>Aguarde — os filtros ficam travados durante a consulta.</span>
+      </div>
+      <span class="updating-bar" aria-hidden="true"></span>
+    </div>
+  }
+  @if (error()) {
+    <div class="callout callout-danger inline-banner" role="alert">
+      <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+      <div>
+        <strong>Falha ao atualizar</strong>
+        <span class="text-dim text-sm">{{ error() }}</span>
+      </div>
+      <p-button label="Tentar novamente" icon="pi pi-refresh" size="small" [outlined]="true" severity="secondary" (onClick)="load()" />
+    </div>
+  }
+
+  <div class="locked-wrap" [class.locked]="loading()" [attr.inert]="loading() ? '' : null">
+
+  <!-- Dois heróis simétricos (Prestados / Tomadas) com Δ vs período anterior equivalente,
+       mais 5 indicadores secundários em escala menor, em grade própria (hierarquia: atenção no R$ pair). -->
+  <div class="stats-strip stats-strip-hero" aria-label="Indicadores da empresa no período">
+  <div class="heroes-row">
+    @if (role() !== 'tomado') {
+      <span class="hero-cell">
+        <span class="hero-label role-prest">Prestadas</span>
+        <span class="hero-value">R$ {{ d.valor_prestado | number:'1.2-2' }}</span>
+        <span class="hero-sub" pTooltip="Variação vs período anterior equivalente" tooltipPosition="bottom">{{ d.notas_prestadas | number:'1.0-0' }} notas no período ·
+          <i [class]="variacaoIconClass(variacaoPrestado())" aria-hidden="true"></i>
+          <span [class]="variacaoClass(variacaoPrestado())">{{ fmtVariacao(variacaoPrestado()) }}</span> vs ant.
+        </span>
+      </span>
+    }
+    @if (role() !== 'prestado') {
+      @if (role() === null) {
+        <span class="hero-sep" aria-hidden="true"></span>
+      }
+      <span class="hero-cell">
+        <span class="hero-label role-tom">Tomadas</span>
+        <span class="hero-value">R$ {{ d.valor_tomado | number:'1.2-2' }}</span>
+        <span class="hero-sub" pTooltip="Variação vs período anterior equivalente" tooltipPosition="bottom">{{ d.notas_tomadas | number:'1.0-0' }} notas no período ·
+          <i [class]="variacaoIconClass(variacaoTomado())" aria-hidden="true"></i>
+          <span [class]="variacaoClass(variacaoTomado())">{{ fmtVariacao(variacaoTomado()) }}</span> vs ant.
+        </span>
+      </span>
+    }
+  </div>
+  <div class="minis-row">
+    <span class="strip-item-stack hero-mini" pTooltip="Soma de todos os tipos no período" tooltipPosition="bottom">
+      <span class="hero-mini-label">Notas no período</span>
+      <span class="stats-strip-value hero-mini-value">{{ d.total_notas | number:'1.0-0' }}</span>
+      <span class="strip-sub">prestadas + tomadas</span>
+    </span>
+    <span class="strip-item-stack hero-mini" pTooltip="Ticket médio: faturamento ÷ nº de notas" tooltipPosition="bottom">
+      <span class="hero-mini-label">Ticket médio</span>
+      <span class="stats-strip-value hero-mini-value">R$ {{ d.ticket_medio | number:'1.2-2' }}</span>
+      <span class="strip-sub">{{ ticketBreakdown() }}</span>
+    </span>
+    <span class="strip-item-stack hero-mini" pTooltip="INSS + IRRF retidos no período" tooltipPosition="bottom">
+      <span class="hero-mini-label">Retido (INSS+IRRF)</span>
+      <span class="stats-strip-value hero-mini-value">R$ {{ retidoCpIrrf() | number:'1.2-2' }}</span>
+      <span class="strip-sub">{{ pctRetido() != null ? fmtPctPontos(pctRetido()) + ' do total' : '—' }} · base: prestadas + tomadas</span>
+    </span>
+    <span class="strip-item-stack hero-mini" pTooltip="ISS sobre notas com retenção pelo tomador (tpRetISSQN = 2)" tooltipPosition="bottom">
+      <span class="hero-mini-label">ISS retido</span>
+      <span class="stats-strip-value hero-mini-value">R$ {{ d.valor_iss_retido | number:'1.2-2' }}</span>
+      <span class="strip-sub">{{ d.notas_iss_retido | number:'1.0-0' }} notas retidas pelo tomador</span>
+    </span>
+    <span class="strip-item-stack hero-mini" pTooltip="Atividade que mais concentra faturamento (cTribNac)" tooltipPosition="bottom">
+      <span class="hero-mini-label">Atividade dominante</span>
+      <span class="stats-strip-value hero-mini-value">{{ fmtPctPontos(d.atividade_dominante_pct, 0) }}</span>
+      <span class="strip-sub strip-sub-wide">{{ d.atividade_dominante || 'sem mix' }}</span>
+    </span>
+  </div>
+</div>
+
+  <div class="charts-section">
+    <div class="chart-card chart-span-12">
+      <div class="chart-card-head">
+        <h2>Evolução de valores por competência</h2>
+        <!-- Toggle do gráfico (Mês selecionado / Últimos 12 meses): janela própria, não refaz a tela -->
+        <div class="chart-card-head-right">
+          <span>Prestados × tomados (R$)</span>
+          <div class="segmented" role="group" aria-label="Janela do gráfico">
+            <button type="button" [attr.aria-pressed]="chartPreset() === 'atual'" [class.active]="chartPreset() === 'atual'" (click)="chartPreset.set('atual')">Mês selecionado</button>
+            <button type="button" [attr.aria-pressed]="chartPreset() === 'doze'" [class.active]="chartPreset() === 'doze'" (click)="chartPreset.set('doze')">Últimos 12 meses</button>
+          </div>
+        </div>
+      </div>
+      @if (chartSerieVisivel().length === 0) {
+        <p class="text-muted text-sm">Sem notas no período para plotar.</p>
+      } @else {
+        <div class="chart-canvas-wrap chart-canvas-280">
+          <p-chart type="bar" [data]="evolucaoChart()" [options]="evolucaoOptions" height="280px" ariaLabel="Evolução de valores prestados e tomados por competência" />
+        </div>
+        <table class="sr-only">
+          <caption>Evolução de valores prestados e tomados por competência (tabela para leitores de tela)</caption>
+          <thead><tr><th scope="col">Competência</th><th scope="col">Prestados (R$)</th><th scope="col">Tomados (R$)</th></tr></thead>
+          <tbody>
+            @for (s of chartSerieVisivel(); track s.competencia) {
+              <tr><th scope="row">{{ s.competencia?.slice(5, 7) }}/{{ s.competencia?.slice(0, 4) }}</th><td>{{ s.valor_prestado | number:'1.2-2' }}</td><td>{{ s.valor_tomado | number:'1.2-2' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  </div>
+
+  <div class="dashboard-grid" [class.grid-full]="d.mix.length === 0 || d.clientes.length === 0">
+    <div class="section">
+      <div class="section-title">
+        <h2 class="section-heading">Mix de atividades</h2>
+        <span class="text-dim text-sm">% = parcela da atividade no faturamento do tipo</span>
+      </div>
+      @if (d.mix.length === 0) {
+        <p class="text-muted text-sm">Sem atividades para o período.</p>
+      } @else {
+        <div class="table-wrap series-table">
+          <table class="audit-table">
+            <thead>
+              <tr>
+                <th scope="col">Atividade</th>
+                <th scope="col" class="th-center">Notas</th>
+                <th scope="col" class="th-center">R$</th>
+                <th scope="col" class="th-center" pTooltip="Participação da atividade no faturamento do tipo" tooltipPosition="top">% tipo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Mix agrupado por tipo (Prestadas top 5 / Outras — Tomadas top 5 / Outras) com subtotais -->
+              <tr class="mix-group"><td colspan="4">
+                <span class="role-prest">Prestadas</span>
+                <span class="mix-group-sub">{{ mixAgrupado().prestadas.count }} atividades · R$ {{ mixAgrupado().prestadas.value | number:'1.2-2' }}</span>
+              </td></tr>
+              @for (item of mixAgrupado().prestadas.top; track item.atividade) {
+                <tr>
+                  <td><span class="table-name">{{ item.atividade }}</span></td>
+                  <td class="td-center mono">{{ item.notas_prestadas | number:'1.0-0' }}</td>
+                  <td class="td-center mono money">R$ {{ item.valor_prestado | number:'1.2-2' }}</td>
+                  <td class="td-center mono">{{ item.pct | number:'1.1-1' }}%</td>
+                </tr>
+              }
+              @if (mixAgrupado().prestadas.restLen) {
+                <tr class="mix-rest">
+                  <td>Outras {{ mixAgrupado().prestadas.restLen }} atividades</td>
+                  <td class="td-center mono">{{ mixAgrupado().prestadas.restNotas | number:'1.0-0' }}</td>
+                  <td class="td-center mono money">R$ {{ mixAgrupado().prestadas.restValor | number:'1.2-2' }}</td>
+                  <td class="td-center mono">{{ mixAgrupado().prestadas.restPct | number:'1.1-1' }}%</td>
+                </tr>
+              }
+            </tbody>
+            <tbody>
+              <tr class="mix-group"><td colspan="4">
+                <span class="role-tom">Tomadas</span>
+                <span class="mix-group-sub">{{ mixAgrupado().tomadas.count }} atividades · R$ {{ mixAgrupado().tomadas.value | number:'1.2-2' }}</span>
+              </td></tr>
+              @for (item of mixAgrupado().tomadas.top; track item.atividade) {
+                <tr>
+                  <td><span class="table-name">{{ item.atividade }}</span></td>
+                  <td class="td-center mono">{{ item.notas_tomadas | number:'1.0-0' }}</td>
+                  <td class="td-center mono money">R$ {{ item.valor_tomado | number:'1.2-2' }}</td>
+                  <td class="td-center mono">{{ item.pct | number:'1.1-1' }}%</td>
+                </tr>
+              }
+              @if (mixAgrupado().tomadas.restLen) {
+                <tr class="mix-rest">
+                  <td>Outras {{ mixAgrupado().tomadas.restLen }} atividades</td>
+                  <td class="td-center mono">{{ mixAgrupado().tomadas.restNotas | number:'1.0-0' }}</td>
+                  <td class="td-center mono money">R$ {{ mixAgrupado().tomadas.restValor | number:'1.2-2' }}</td>
+                  <td class="td-center mono">{{ mixAgrupado().tomadas.restPct | number:'1.1-1' }}%</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    <div class="section">
+      <div class="section-title">
+        <h2 class="section-heading">{{ clientesTitulo() }}</h2>
+        <div class="inline-gap">
+          <div class="segmented" role="group" aria-label="Ordenar clientes por">
+            <button type="button" [attr.aria-pressed]="clienteTab() === 'valor'" [class.active]="clienteTab() === 'valor'" (click)="clienteTab.set('valor')">Por valor</button>
+            <button type="button" [attr.aria-pressed]="clienteTab() === 'quantidade'" [class.active]="clienteTab() === 'quantidade'" (click)="clienteTab.set('quantidade')">Por quantidade</button>
+          </div>
+        </div>
+      </div>
+      @if (clientesVisiveis().length === 0) {
+        <p class="text-muted text-sm">Sem clientes para o período.</p>
+      } @else {
+        <div class="table-wrap series-table">
+          <table class="audit-table">
+            <thead>
+              <tr>
+                <th scope="col" class="th-center">Tipo</th>
+                <th scope="col" class="th-center" pTooltip="Classe pela soma acumulada: A ≤ 80% · B ≤ 95% · C restante" tooltipPosition="top">Classe</th>
+                <th scope="col">{{ role() === 'tomado' ? 'Fornecedor' : role() === 'prestado' ? 'Cliente' : 'Contraparte' }}</th>
+                <th scope="col" class="th-center">Notas</th>
+                <th scope="col" class="th-center">R$</th>
+                <th scope="col" class="th-center">%</th>
+                <th scope="col" class="th-center" pTooltip="Soma acumulada na ordenação atual" tooltipPosition="top">{{ clientesAcumColuna() }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (cliente of clientesVisiveis(); track cliente.cnpj + '|' + cliente.papel) {
+                <tr>
+                  <td class="td-center"><p-tag [value]="cliente.papel === 'tomado' ? 'Fornecedor' : 'Cliente'" [severity]="cliente.papel === 'tomado' ? 'info' : 'success'" /></td>
+                  <td class="td-center"><p-tag [value]="cliente.classe" [severity]="cliente.classe === 'A' ? 'success' : cliente.classe === 'B' ? 'info' : 'secondary'" /></td>
+                  <td>
+                    <span class="table-name">{{ cliente.cliente || cliente.cnpj }}</span>
+                    @if (cliente.cnpj && cliente.cnpj !== cliente.cliente) {
+                      <div class="text-dim text-xs mono">{{ formatCnpj(cliente.cnpj) }}</div>
+                    }
+                  </td>
+                  <td class="td-center mono">{{ cliente.notas | number:'1.0-0' }}</td>
+                  <td class="td-center mono money">R$ {{ cliente.valor | number:'1.2-2' }}</td>
+                  <td class="td-center mono">{{ cliente.pct | number:'1.1-1' }}%</td>
+                  <td class="td-center mono">{{ (clienteTab() === 'valor' ? cliente.pct_acum : (cliente.pct_notas_acum ?? 0)) | number:'1.1-1' }}%</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="filtros-dica">A: até 80% do acumulado · B: até 95% · C: restante, pelo modo atual (valor/quantidade).</p>
+      }
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">
+      <h2 class="section-heading">{{ matrizTitulo() }}</h2>
+    </div>
+    <p class="text-dim text-sm matriz-sub">{{ matrizVisivel().titulo }}</p>
+    @if (matrizVisivel().rows.length === 0) {
+      <p class="text-muted text-sm">Sem combinações {{ role() === 'tomado' ? 'fornecedor' : 'cliente' }} × atividade no período.</p>
+    } @else {
+      <div class="table-wrap series-table">
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th scope="col" class="th-center">Tipo</th>
+              <th scope="col">Atividade</th>
+              <th scope="col">{{ role() === 'tomado' ? 'Fornecedor' : role() === 'prestado' ? 'Cliente' : 'Contraparte' }}</th>
+              <th scope="col" class="th-center">Notas</th>
+              <th scope="col" class="th-center">R$</th>
+              <th scope="col" class="th-center" pTooltip="Participação da contraparte no faturamento do tipo" tooltipPosition="top">% tipo</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of matrizVisivel().rows; track m.atividade + '|' + (m.cnpj ?? m.cliente) + '|' + m.papel) {
+              <tr>
+                <td class="td-center"><p-tag [value]="m.papel === 'tomado' ? 'Tomada' : 'Prestada'" [severity]="m.papel === 'tomado' ? 'info' : 'success'" /></td>
+                <td>{{ m.atividade }}</td>
+                <td>
+                  <span class="table-name">{{ m.cliente || m.cnpj }}</span>
+                  @if (m.cnpj && m.cnpj !== m.cliente) {
+                    <div class="text-dim text-xs mono">{{ formatCnpj(m.cnpj) }}</div>
+                  }
+                </td>
+                <td class="td-center mono">{{ m.notas | number:'1.0-0' }}</td>
+                <td class="td-center mono money">R$ {{ m.valor | number:'1.2-2' }}</td>
+                <td class="td-center mono">{{ m.pct | number:'1.1-1' }}%</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  </div>
+}

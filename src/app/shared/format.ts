@@ -110,6 +110,13 @@ export function formatMesAno(periodo: string | null | undefined): string {
   return `${MESES[idx]}/${yyyy}`;
 }
 
+/** Competência numérica "MM/AAAA" — para tabelas onde o mês por extenso ocupa espaço sem agregar. */
+export function formatMesAnoNum(periodo: string | null | undefined): string {
+  if (!periodo || periodo.length !== 7) return periodo ?? '';
+  const [yyyy, mm] = periodo.split('-');
+  return `${mm}/${yyyy}`;
+}
+
 /** Número compacto pt-BR: 1.2 mi, 340 mil. Usado nos eixos dos gráficos. */
 export function formatCompact(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return '—';

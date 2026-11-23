@@ -26,7 +26,7 @@ export class SidebarComponent {
 
   readonly envLabel = environment.production ? 'Produção' : 'Desenvolvimento';
 
-  private readonly openGroups = signal<Set<string>>(new Set(['Notas', 'Auditoria']));
+  private readonly openGroups = signal<Set<string>>(new Set(['Notas', 'Auditoria', 'Análises']));
 
   isGroupOpen(label: string): boolean {
     return this.openGroups().has(label);
@@ -58,6 +58,12 @@ export class SidebarComponent {
       items: [
         { label: 'Auditoria', path: '/auditoria', icon: 'pi pi-verified' },
         { label: 'Documentos Fiscais', path: '/documentos-fiscais', icon: 'pi pi-file' }
+      ]
+    },
+    {
+      label: 'Análises',
+      items: [
+        { label: 'Análise por empresa', path: '/analise/empresa', icon: 'pi pi-chart-line' }
       ]
     }
   ];

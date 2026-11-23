@@ -41,6 +41,11 @@ export const routes: Routes = [
       import('./components/notas-list/notas-list.component').then(m => m.NotasListComponent)
   },
   {
+    path: 'analise/empresa',
+    loadComponent: () =>
+      import('./components/analise-empresa/analise-empresa.component').then(m => m.AnaliseEmpresaComponent)
+  },
+  {
     path: 'download',
     loadComponent: () =>
       import('./components/download-form/download-form.component').then(m => m.DownloadFormComponent)

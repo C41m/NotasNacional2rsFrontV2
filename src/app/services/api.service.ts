@@ -19,6 +19,7 @@ import {
   NotaFiltros,
   NotaResumo,
   NotasDashboardResumo,
+  NotasAnaliseEmpresa,
   NotasEmpresaRanking,
   NotasSerieItem
 } from '../models/nota.model';
@@ -170,6 +171,15 @@ export class ApiService {
     });
   }
 
+  getAnaliseEmpresa(
+    filtros: { empresa_id: number; role?: string | null; competencia_inicio?: string | null; competencia_fim?: string | null }
+  ): Observable<NotasAnaliseEmpresa> {
+    return this.http.get<NotasAnaliseEmpresa>(`${this.baseUrl}/nfse/analise/empresa`, {
+      params: this.params({ ...filtros }),
+      headers: this.authHeaders()
+    });
+  }
+
   listNotas(
     filtros: NotaFiltros,
     page = 1,
@@ -191,6 +201,13 @@ export class ApiService {
 
   downloadNotaXml(id: string | number): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/nfse/notas/${id}/xml`, {
+      responseType: 'blob',
+      headers: this.authHeaders()
+    });
+  }
+
+  downloadNotaDanfse(id: string | number): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/nfse/notas/${id}/danfse`, {
       responseType: 'blob',
       headers: this.authHeaders()
     });

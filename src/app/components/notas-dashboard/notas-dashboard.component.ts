@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { DecimalPipe, DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { ChartModule } from 'primeng/chart';
 import { DatePickerModule } from 'primeng/datepicker';
 import { SelectModule } from 'primeng/select';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -14,6 +15,17 @@ import { ApiService } from '../../services/api.service';
 import { ToastService } from '../../services/toast.service';
 import { Company } from '../../models/company.model';
 import { NotasDashboardResumo, NotasEmpresaRanking, NotasSerieItem } from '../../models/nota.model';
+import {
+  buildEmissoesChart,
+  buildValoresChart,
+  buildSplitChart,
+  buildTopEmpresasChart,
+  emissoesOptions,
+  valoresOptions,
+  splitOptions,
+  splitPlugins,
+  topEmpresasOptions,
+} from './notas-dashboard.charts';
 import { formatCnpj, formatMesAno } from '../../shared/format';
 
 @Component({
@@ -24,6 +36,7 @@ import { formatCnpj, formatMesAno } from '../../shared/format';
     DecimalPipe,
     DatePipe,
     RouterLink,
+    ChartModule,
     ButtonModule,
     DatePickerModule,
     SelectModule,
@@ -61,6 +74,17 @@ export class NotasDashboardComponent implements OnInit {
   readonly empresasComNotasLabel = computed(() =>
     (this.resumo()?.empresas_com_notas ?? 0) === 1 ? 'empresa c/ notas' : 'empresas c/ notas'
   );
+
+  readonly emissoesOpts = emissoesOptions();
+  readonly valoresOpts = valoresOptions();
+  readonly splitOpts = splitOptions();
+  readonly topEmpresasOpts = topEmpresasOptions();
+  readonly splitPlugins = splitPlugins;
+
+  readonly emissoesChart = computed(() => buildEmissoesChart(this.series()));
+  readonly valoresChart = computed(() => buildValoresChart(this.series()));
+  readonly splitChart = computed(() => buildSplitChart(this.resumo()));
+  readonly topEmpresasChart = computed(() => buildTopEmpresasChart(this.empresas()));
 
   readonly roleOptions = [
     { label: 'Prestadas', value: 'prestado' },

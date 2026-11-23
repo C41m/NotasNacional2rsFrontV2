@@ -1,7 +1,7 @@
 <div class="page-header">
   <div>
     <h1 class="page-title">Visão Geral das Notas</h1>
-    <p class="page-subtitle">Resumo das NFS-e salvas no banco por competência, empresa e papel</p>
+    <p class="page-subtitle">Resumo das NFS-e salvas no banco por competência, empresa e tipo</p>
   </div>
   <div class="inline-gap">
     <p-button
@@ -84,7 +84,7 @@
       />
     </div>
     <div class="field">
-      <label class="field-label" for="dash-role">Papel</label>
+      <label class="field-label" for="dash-role">Tipo</label>
       <p-select
         inputId="dash-role"
         [options]="roleOptions"
@@ -141,7 +141,9 @@
       <span class="stats-strip-value">{{ r.total_notas | number:'1.0-0' }}</span> <span class="stats-strip-label">notas</span>
     </button>
     <span class="stats-strip-sep" aria-hidden="true">·</span>
-    <span class="stats-strip-item"><span class="stats-strip-value">R$ {{ r.total_valor_servico | number:'1.2-2' }}</span> <span class="stats-strip-label">serviços</span></span>
+    <span class="stats-strip-item"><span class="stats-strip-value">R$ {{ r.valor_prestado | number:'1.2-2' }}</span> <span class="stats-strip-label">prestados</span></span>
+    <span class="stats-strip-sep" aria-hidden="true">·</span>
+    <span class="stats-strip-item"><span class="stats-strip-value">R$ {{ r.valor_tomado | number:'1.2-2' }}</span> <span class="stats-strip-label">tomados</span></span>
     <span class="stats-strip-sep" aria-hidden="true">·</span>
     <span class="stats-strip-item"><span class="stats-strip-value">R$ {{ r.total_iss | number:'1.2-2' }}</span> <span class="stats-strip-label">ISS</span></span>
     <span class="stats-strip-sep" aria-hidden="true">·</span>
@@ -172,6 +174,61 @@
       <span class="sync-strip-text saude-atencao"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> <strong>{{ r.notas_sem_competencia + r.notas_sem_xml }} pendência(s) de dados</strong> (verifique as tags abaixo)</span>
     }
   </div>
+
+  <section class="charts-section" aria-label="Tendências das notas">
+    <div class="chart-card chart-span-8">
+      <div class="chart-card-head">
+        <h2>Emissões por competência</h2>
+        <span>Prestadas × tomadas</span>
+      </div>
+      @if (series().length === 0) {
+        <p class="text-muted text-sm">Sem notas no período para plotar.</p>
+      } @else {
+        <div class="chart-canvas-wrap">
+          <p-chart type="bar" [data]="emissoesChart()" [options]="emissoesOpts" height="240px" ariaLabel="Notas prestadas e tomadas por competência" />
+        </div>
+      }
+    </div>
+    <div class="chart-card chart-span-4">
+      <div class="chart-card-head">
+        <h2>Distribuição por tipo</h2>
+        <span>Prestado × tomado</span>
+      </div>
+      @if ((resumo()?.notas_prestadas ?? 0) + (resumo()?.notas_tomadas ?? 0) + (resumo()?.notas_outras ?? 0) === 0) {
+        <p class="text-muted text-sm">Sem notas no período para plotar.</p>
+      } @else {
+        <div class="chart-canvas-wrap chart-canvas-wrap--doughnut">
+          <p-chart type="doughnut" [data]="splitChart()" [options]="splitOpts" [plugins]="splitPlugins" height="200px" ariaLabel="Distribuição entre notas prestadas e tomadas" />
+        </div>
+      }
+    </div>
+    <div class="chart-card chart-span-6">
+      <div class="chart-card-head">
+        <h2>Valores por competência</h2>
+        <span>Prestados × tomados (R$)</span>
+      </div>
+      @if (series().length === 0) {
+        <p class="text-muted text-sm">Sem notas no período para plotar.</p>
+      } @else {
+        <div class="chart-canvas-wrap">
+          <p-chart type="line" [data]="valoresChart()" [options]="valoresOpts" height="240px" ariaLabel="Valores de serviços prestados e tomados por competência" />
+        </div>
+      }
+    </div>
+    <div class="chart-card chart-span-6">
+      <div class="chart-card-head">
+        <h2>Top empresas por valor</h2>
+        <span>Prestado × tomado (R$)</span>
+      </div>
+      @if (empresas().length === 0) {
+        <p class="text-muted text-sm">Sem empresas com notas no período.</p>
+      } @else {
+        <div class="chart-canvas-wrap">
+          <p-chart type="bar" [data]="topEmpresasChart()" [options]="topEmpresasOpts" height="240px" ariaLabel="Ranking de empresas por valor prestado e tomado" />
+        </div>
+      }
+    </div>
+  </section>
 
   <div class="dashboard-grid">
     <div class="section">
@@ -246,13 +303,15 @@
             <colgroup>
               <col />
               <col class="col-notas" />
-              <col class="col-servicos" />
+              <col class="col-prestados" />
+              <col class="col-tomados" />
             </colgroup>
             <thead>
               <tr>
                 <th scope="col">Empresa</th>
                 <th scope="col" class="th-center">Notas</th>
-                <th scope="col" class="th-right">Serviços</th>
+                <th scope="col" class="th-right">Prestados</th>
+                <th scope="col" class="th-right">Tomados</th>
               </tr>
             </thead>
             <tbody>
@@ -265,7 +324,8 @@
                     <div class="text-dim text-sm mono">{{ formatCnpj(emp.cnpj || '') }}</div>
                   </td>
                   <td class="td-center mono">{{ emp.total_notas | number:'1.0-0' }}</td>
-                  <td class="td-right mono money">R$ {{ emp.valor_servico | number:'1.2-2' }}</td>
+                  <td class="td-right mono money">R$ {{ emp.valor_prestado | number:'1.2-2' }}</td>
+                  <td class="td-right mono money">R$ {{ emp.valor_tomado | number:'1.2-2' }}</td>
                 </tr>
               }
             </tbody>
@@ -297,9 +357,9 @@
         tooltipPosition="top"
       />
       <p-tag
-        [value]="r.notas_outras + ' outras (sem papel definido)'"
+        [value]="r.notas_outras + ' outras (sem tipo identificado)'"
         severity="secondary"
-        pTooltip="Notas sem papel prestado/tomado identificado — verifique a extração ADN"
+        pTooltip="Notas sem tipo prestado/tomado identificado — verifique a extração ADN"
         tooltipPosition="top"
       />
     </div>

@@ -64,7 +64,7 @@
     />
   </div>
   <div class="field">
-    <label class="field-label" for="n-role">Papel</label>
+    <label class="field-label" for="n-role">Tipo</label>
     <p-select
       inputId="n-role"
       [options]="roleOptions"
@@ -85,7 +85,7 @@
         pInputText
         id="n-busca"
         type="text"
-        placeholder="Chave, número ou nome..."
+        placeholder="Chave, número ou nome…"
         [ngModel]="search()"
         (ngModelChange)="search.set($event)"
         style="width: 100%"
@@ -146,11 +146,11 @@
           <th pSortableColumn="competencia" class="th-center" style="width: 8.5rem">Competência <p-sorticon field="competencia" /></th>
           <th pSortableColumn="data_emissao" class="th-center" style="width: 8.5rem">Emissão <p-sorticon field="data_emissao" /></th>
           <th pSortableColumn="numero_nfse" class="th-center" style="width: 8rem">Número <p-sorticon field="numero_nfse" /></th>
-          <th pSortableColumn="role" class="th-center" style="width: 8rem">Papel <p-sorticon field="role" /></th>
+          <th pSortableColumn="role" class="th-center" style="width: 8rem">Tipo <p-sorticon field="role" /></th>
           <th>Contraparte</th>
           <th pSortableColumn="valor_servico" class="th-center" style="width: 10rem">Serviço <p-sorticon field="valor_servico" /></th>
           <th pSortableColumn="valor_iss" class="th-center" style="width: 8.5rem">ISS <p-sorticon field="valor_iss" /></th>
-          <th class="th-center" style="width: 5rem">Ações</th>
+          <th class="th-center" style="width: 7.5rem">Ações</th>
         </tr>
       </ng-template>
 
@@ -160,7 +160,7 @@
             <span class="table-name" [title]="nota.empresa_nome">{{ nota.empresa_nome }}</span>
             <div class="text-muted text-sm mono">{{ formatCnpj(nota.empresa_cnpj || '') }}</div>
           </td>
-          <td class="td-center"><span class="mono">{{ formatMesAno(nota.competencia || '') }}</span></td>
+          <td class="td-center"><span class="mono">{{ formatMesAnoNum(nota.competencia || '') }}</span></td>
           <td class="td-center"><span class="mono">{{ formatDate(nota.data_emissao) || '—' }}</span></td>
           <td class="td-center"><span class="mono">{{ nota.numero_nfse || '—' }}</span></td>
           <td class="td-center">
@@ -195,6 +195,18 @@
                 tooltipPosition="top"
                 ariaLabel="Ver detalhes da nota"
                 (onClick)="openDetail(nota)"
+              />
+              <p-button
+                icon="pi pi-file-pdf"
+                [text]="true"
+                [rounded]="true"
+                size="small"
+                severity="secondary"
+                pTooltip="Baixar DANFSe (PDF)"
+                tooltipPosition="top"
+                ariaLabel="Baixar DANFSe em PDF"
+                [loading]="downloadingDanfse()"
+                (onClick)="$event.stopPropagation(); downloadDanfse(nota)"
               />
             </div>
           </td>
@@ -256,7 +268,7 @@
           <div class="text-muted text-sm">{{ formatDate(d.data_emissao) || '—' }}</div>
         </div>
         <div>
-          <span class="field-hint">Papel</span>
+          <span class="field-hint">Tipo</span>
           <strong>{{ notaRoleLabel(d.role) }}</strong>
           <div class="text-muted text-sm">{{ d.tipo_documento_api || '—' }}</div>
         </div>
@@ -305,7 +317,7 @@
           <div class="fact"><dt>Base ISS</dt><dd class="mono">{{ formatCurrency(d.base_calculo_iss) }}</dd></div>
           <div class="fact"><dt>Alíquota</dt><dd class="mono">{{ d.aliquota_iss != null ? d.aliquota_iss + '%' : '—' }}</dd></div>
           <div class="fact"><dt>ISS</dt><dd class="mono">{{ formatCurrency(d.valor_iss) }}</dd></div>
-          <div class="fact"><dt>ISS retido</dt><dd class="mono">{{ d.iss_retido === '1' ? 'Sim' : d.iss_retido === '0' ? 'Não' : '—' }}@if (d.valor_iss_retido) { · {{ formatCurrency(d.valor_iss_retido) }} }</dd></div>
+          <div class="fact"><dt>ISS retido</dt><dd class="mono">{{ d.iss_retido === '2' ? 'Sim (tomador)' : d.iss_retido === '3' ? 'Sim (intermediário)' : 'Não' }}@if (d.valor_iss_retido) { · {{ formatCurrency(d.valor_iss_retido) }} }</dd></div>
           <div class="fact"><dt>Retenções federais</dt><dd class="mono">{{ retencoesFederais(d) }}</dd></div>
           <div class="fact"><dt>Evento</dt><dd class="wrap">{{ d.tipo_evento ? (d.tipo_evento + (d.descricao_evento ? ' — ' + d.descricao_evento : '')) : '—' }}</dd></div>
         </dl>
@@ -321,13 +333,22 @@
           <p class="text-muted text-sm">XML não disponível para esta nota.</p>
         }
         @if (d.tem_xml) {
-          <div style="margin-top: 0.75rem">
+          <div class="inline-gap" style="margin-top: 0.75rem">
             <p-button
               label="Baixar XML"
               icon="pi pi-download"
               size="small"
               [loading]="downloadingXml()"
               (onClick)="downloadXml(d)"
+            />
+            <p-button
+              label="Baixar DANFSe (PDF)"
+              icon="pi pi-file-pdf"
+              size="small"
+              severity="secondary"
+              outlined="true"
+              [loading]="downloadingDanfse()"
+              (onClick)="downloadDanfse(d)"
             />
           </div>
         }
