@@ -10,7 +10,17 @@
 
   <!-- Competência: input mascarado + navegação, não datepicker.
        O backend só aceita YYYY-MM e o usuário pensa em "set/2026". -->
-  <div class="competencia no-print">
+  @if (loading()) {
+  <div class="updating-strip" role="status" aria-live="polite">
+    <i class="pi pi-spin pi-spinner updating-spin" aria-hidden="true"></i>
+    <div class="updating-text">
+      <strong>Atualizando dados…</strong>
+      <span>Aguarde — os filtros ficam travados durante a consulta.</span>
+    </div>
+  </div>
+}
+
+<div class="competencia no-print">
     <div class="competencia-nav">
       <p-button
         icon="pi pi-chevron-left"
@@ -33,6 +43,7 @@
       (keydown.enter)="aplicarPeriodo()"
       placeholder="MM/AAAA"
       maxlength="7"
+      [disabled]="loading()"
       aria-label="Competência (MM/AAAA)"
     />
 

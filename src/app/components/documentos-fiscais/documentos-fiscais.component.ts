@@ -31,6 +31,7 @@ import {
   TipoDocumento
 } from '../../models/documento-fiscal.model';
 import { formatCnpj, formatDate, formatMesAno } from '../../shared/format';
+import { Subject, takeUntil } from 'rxjs';
 
 interface LazyEvent {
   first?: number;
@@ -129,7 +130,13 @@ export class DocumentosFiscaisComponent implements OnInit {
 
   // ── Carga ───────────────────────────────────────────────────────
 
+  private readonly cancelarLoad$ = new Subject<void>();
+  private novoLoad(): void {
+    this.cancelarLoad$.next(); // cancela a assinatura da carga anterior
+  }
+
   load(): void {
+    this.novoLoad();
     this.loading.set(true);
     this.error.set('');
 
@@ -144,6 +151,7 @@ export class DocumentosFiscaisComponent implements OnInit {
 
     this.api
       .listDocumentosFiscais(filtros, this.page(), this.rows())
+      .pipe(takeUntil(this.cancelarLoad$))
       .subscribe({
         next: res => {
           this.docs.set(res.items ?? []);

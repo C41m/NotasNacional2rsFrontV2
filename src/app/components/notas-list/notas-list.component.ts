@@ -20,6 +20,7 @@ import { ToastService } from '../../services/toast.service';
 import { Company } from '../../models/company.model';
 import { NotaDetalhe, NotaResumo, notaRoleLabel } from '../../models/nota.model';
 import { formatCnpj, formatCurrency, formatDate, formatMesAno, formatMesAnoNum } from '../../shared/format';
+import { Subject, takeUntil } from 'rxjs';
 
 interface LazyEvent {
   first?: number;
@@ -163,7 +164,13 @@ export class NotasListComponent implements OnInit {
     });
   }
 
+  private readonly cancelarLoad$ = new Subject<void>();
+  private novoLoad(): void {
+    this.cancelarLoad$.next(); // cancela a assinatura da carga anterior
+  }
+
   load(): void {
+    this.novoLoad();
     this.loading.set(true);
     this.error.set('');
     const filtros = {
@@ -177,7 +184,7 @@ export class NotasListComponent implements OnInit {
       so_sem_competencia: this.soSemCompetencia() || null,
       iss_sem_aliquota: this.issSemAliquota() || null
     };
-    this.api.listNotas(filtros, this.page(), this.rows(), this.sortField(), this.sortOrder() === 1 ? 'asc' : 'desc').subscribe({
+    this.api.listNotas(filtros, this.page(), this.rows(), this.sortField(), this.sortOrder() === 1 ? 'asc' : 'desc').pipe(takeUntil(this.cancelarLoad$)).subscribe({
       next: res => {
         this.notas.set(res.items ?? []);
         this.total.set(res.total ?? 0);

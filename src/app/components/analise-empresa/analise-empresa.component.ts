@@ -70,7 +70,7 @@ export class AnaliseEmpresaComponent implements OnInit {
   }
 
 
-  readonly initialLoading = computed(() => this.loading() && !this.data());
+  readonly initialLoading = computed(() => !this.data() && (this.loading() || this.empresaId() !== null));
 
   readonly formatCnpj = formatCnpj;
   readonly clienteTab = signal<'valor' | 'quantidade'>('valor');
@@ -349,11 +349,14 @@ export class AnaliseEmpresaComponent implements OnInit {
 
   ngOnInit(): void {
     this.hydrateFromQueryParams();
-    // Ordem de carga: 2RS SOLUCOES (a própria empresa) → empresa de maior
-    // faturamento → primeiro item da lista.
+    // Empresa informada na URL (deep link): carrega a análise imediatamente,
+    // em paralelo com a lista de empresas. O ranking abaixo só existe para
+    // escolher a empresa padrão quando a URL não traz `empresa_id`.
+    const empresaDaUrl = !!this.empresaId();
     this.api.listCompanies(1, 1000, '').subscribe({
       next: list => {
         this.empresasOptions.set(list ?? []);
+        if (empresaDaUrl) return;
         // Padrão de abertura: 2RS SOLUCOES (a própria empresa); se não existir,
         // cai para a empresa de maior faturamento como antes.
         const preferida = (list ?? []).find(c => (c.nome ?? '').toUpperCase().includes('2RS SOLUCOES'));
@@ -379,10 +382,13 @@ export class AnaliseEmpresaComponent implements OnInit {
         });
       },
       error: () => {
+        if (empresaDaUrl) return;
         this.toast.error('Não foi possível carregar a lista de empresas.', 'Erro');
         this.load();
       }
     });
+
+    if (empresaDaUrl) this.load();
   }
 
   @HostListener('document:keydown', ['$event'])

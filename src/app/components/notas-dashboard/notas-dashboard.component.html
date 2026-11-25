@@ -26,6 +26,16 @@
   </div>
 </div>
 
+@if (loading()) {
+  <div class="updating-strip" role="status" aria-live="polite">
+    <i class="pi pi-spin pi-spinner updating-spin" aria-hidden="true"></i>
+    <div class="updating-text">
+      <strong>Atualizando dados…</strong>
+      <span>Aguarde — os filtros ficam travados durante a consulta.</span>
+    </div>
+  </div>
+}
+
 <div class="section">
   <div class="dash-filtros">
     <div class="field">
@@ -45,6 +55,7 @@
         placeholder="Todas as empresas"
         styleClass="w-full select-empresa-filter"
         filterPlaceholder="Buscar empresa..."
+        [disabled]="loading()"
       />
     </div>
     <div class="field">
@@ -63,6 +74,7 @@
         placeholder="mm/aaaa"
         inputStyleClass="w-full"
         ariaLabel="Competência inicial"
+        [disabled]="loading()"
       />
     </div>
     <div class="field">
@@ -81,6 +93,7 @@
         placeholder="mm/aaaa"
         inputStyleClass="w-full"
         ariaLabel="Competência final"
+        [disabled]="loading()"
       />
     </div>
     <div class="field">
@@ -95,11 +108,12 @@
         [showClear]="true"
         placeholder="Todos"
         styleClass="w-full"
+        [disabled]="loading()"
       />
     </div>
     <div class="field field-end">
       <div class="inline-gap">
-        <p-button label="Limpar" [text]="true" severity="secondary" size="small" (onClick)="clearFilters()" />
+        <p-button label="Limpar" [text]="true" severity="secondary" size="small" [disabled]="loading()" (onClick)="clearFilters()" />
       </div>
     </div>
   </div>

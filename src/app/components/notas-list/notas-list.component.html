@@ -14,6 +14,16 @@
   />
 </div>
 
+@if (loading()) {
+  <div class="updating-strip" role="status" aria-live="polite">
+    <i class="pi pi-spin pi-spinner updating-spin" aria-hidden="true"></i>
+    <div class="updating-text">
+      <strong>Atualizando dados…</strong>
+      <span>Aguarde — os filtros ficam travados durante a consulta.</span>
+    </div>
+  </div>
+}
+
 <div class="filtros notas-filtros" style="margin-bottom: 1rem">
   <div class="field">
     <label class="field-label" for="n-empresa">Empresa</label>
@@ -25,8 +35,14 @@
       optionLabel="nome"
       optionValue="id"
       [showClear]="true"
+      [filter]="true"
+      filterBy="nome"
+      [virtualScroll]="true"
+      [virtualScrollItemSize]="46"
       placeholder="Todas"
       styleClass="w-full"
+      filterPlaceholder="Buscar empresa…"
+      [disabled]="loading()"
     />
   </div>
   <div class="field">
@@ -44,6 +60,7 @@
       placeholder="mm/aaaa"
       inputStyleClass="w-full"
       ariaLabel="Competência inicial"
+      [disabled]="loading()"
     />
   </div>
   <div class="field">
@@ -61,6 +78,7 @@
       placeholder="mm/aaaa"
       inputStyleClass="w-full"
       ariaLabel="Competência final"
+      [disabled]="loading()"
     />
   </div>
   <div class="field">
@@ -75,6 +93,7 @@
       [showClear]="true"
       placeholder="Todos"
       styleClass="w-full"
+      [disabled]="loading()"
     />
   </div>
   <div class="field field-wide">
@@ -90,13 +109,14 @@
         (ngModelChange)="search.set($event)"
         style="width: 100%"
         aria-label="Buscar nota"
+        [disabled]="loading()"
         (keydown.enter)="applyFilters()"
       />
     </p-iconfield>
   </div>
   <div class="field" style="justify-content: flex-end">
     <div class="inline-gap">
-      <p-button label="Limpar" [text]="true" severity="secondary" size="small" (onClick)="clearFilters()" />
+      <p-button label="Limpar" [text]="true" severity="secondary" size="small" [disabled]="loading()" (onClick)="clearFilters()" />
       <p-button label="Aplicar" icon="pi pi-check" size="small" [loading]="loading()" (onClick)="applyFilters()" />
     </div>
   </div>

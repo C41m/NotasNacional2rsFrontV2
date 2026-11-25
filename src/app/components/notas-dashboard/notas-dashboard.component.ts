@@ -27,6 +27,7 @@ import {
   topEmpresasOptions,
 } from './notas-dashboard.charts';
 import { formatCnpj, formatMesAno } from '../../shared/format';
+import { Subject, takeUntil } from 'rxjs';
 
 @Component({
   selector: 'app-notas-dashboard',
@@ -181,18 +182,24 @@ export class NotasDashboardComponent implements OnInit {
     this.load();
   }
 
+  private readonly cancelarLoad$ = new Subject<void>();
+  private novoLoad(): void {
+    this.cancelarLoad$.next(); // cancela a assinatura da carga anterior
+  }
+
   load(): void {
     if (this.periodoInvalido) {
       // Intervalo inválido: não dispara nada e avisa na UI (p-message).
       this.loading.set(false);
       return;
     }
+    this.novoLoad();
     this.loading.set(true);
     this.error.set('');
     this.seriesError.set('');
     this.empresasError.set('');
     const f = this.filtros();
-    this.api.getNotasResumo(f).subscribe({
+    this.api.getNotasResumo(f).pipe(takeUntil(this.cancelarLoad$)).subscribe({
       next: resumo => {
         this.resumo.set(resumo);
         this.loading.set(false);
@@ -202,11 +209,11 @@ export class NotasDashboardComponent implements OnInit {
         this.loading.set(false);
       }
     });
-    this.api.getNotasSeries(f).subscribe({
+    this.api.getNotasSeries(f).pipe(takeUntil(this.cancelarLoad$)).subscribe({
       next: series => this.series.set(series ?? []),
       error: () => this.seriesError.set('Não foi possível carregar a série por competência.')
     });
-    this.api.getNotasEmpresas(f, 10).subscribe({
+    this.api.getNotasEmpresas(f, 10).pipe(takeUntil(this.cancelarLoad$)).subscribe({
       next: empresas => this.empresas.set(empresas ?? []),
       error: () => this.empresasError.set('Não foi possível carregar o ranking de empresas.')
     });

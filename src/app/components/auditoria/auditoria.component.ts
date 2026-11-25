@@ -31,6 +31,7 @@ import {
 // PassThrough: no PrimeNG 22 o p-tag não tem input `class` — bindings arbitrários
 // são descartados silenciosamente. pt é o canal correto para classes customizadas.
 import { TagPassThrough } from 'primeng/tag';
+import { Subject, takeUntil } from 'rxjs';
 import {
   formatCnpj,
   formatCurrency,
@@ -218,10 +219,16 @@ export class AuditoriaComponent implements OnInit {
     });
   }
 
+  private readonly cancelarLoad$ = new Subject<void>();
+  private novoLoad(): void {
+    this.cancelarLoad$.next(); // cancela a assinatura da carga anterior
+  }
+
   load(): void {
+    this.novoLoad();
     this.loading.set(true);
     this.error.set('');
-    this.api.getVisaoGeral(this.periodo()).subscribe({
+    this.api.getVisaoGeral(this.periodo()).pipe(takeUntil(this.cancelarLoad$)).subscribe({
       next: res => {
         this.kpis.set(res.kpis ?? {
           total_empresas: 0,
