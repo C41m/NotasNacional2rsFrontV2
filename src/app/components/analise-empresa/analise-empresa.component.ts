@@ -99,19 +99,24 @@ export class AnaliseEmpresaComponent implements OnInit {
   readonly chartSerieVisivel = computed(() => {
     const fonte = this.chartSerieFonte();
     const fim = this.competenciaFinal();
-    if (this.chartPreset() === 'atual') {
-      const fimStr = this.mesParaYYYYMM(fim);
-      return fimStr ? fonte.filter(s => s.competencia === fimStr) : fonte;
-    }
     if (!fim) return fonte;
-    const iniMeses = fim.getFullYear() * 12 + fim.getMonth() - 12;
-    const fimMeses = fim.getFullYear() * 12 + fim.getMonth();
-    return fonte.filter(s => {
-      if (!s.competencia) return false;
-      const [ano, mes] = s.competencia.split('-').map(Number);
-      const m = ano * 12 + (mes - 1);
-      return m >= iniMeses && m <= fimMeses;
+    const vazio = (competencia: string): NotasSerieItem => ({
+      competencia, total_notas: 0, notas_prestadas: 0, notas_tomadas: 0,
+      valor_servico: 0, valor_iss: 0, valor_prestado: 0, valor_tomado: 0
     });
+    const fimStr = this.mesParaYYYYMM(fim);
+    if (this.chartPreset() === 'atual') {
+      return fimStr ? [fonte.find(s => s.competencia === fimStr) ?? vazio(fimStr)] : fonte;
+    }
+    if (!fimStr) return fonte;
+    const encontradas = new Map(fonte.filter(s => s.competencia).map(s => [s.competencia as string, s]));
+    const serie: NotasSerieItem[] = [];
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(fim.getFullYear(), fim.getMonth() - i, 1);
+      const comp = this.mesParaYYYYMM(d) ?? '';
+      if (comp) serie.push(encontradas.get(comp) ?? vazio(comp));
+    }
+    return serie;
   });
   /** Busca a série dos últimos 12 meses só para o gráfico (sem tocar na página). */
   private loadChartSerie(): void {
