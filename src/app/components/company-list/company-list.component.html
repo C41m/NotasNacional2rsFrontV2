@@ -3,11 +3,13 @@
     <h1 class="page-title">Empresas</h1>
     <p class="page-subtitle">Gerencie cadastros e inicie downloads de NFSe</p>
   </div>
-  <p-button
-    label="Nova Empresa"
-    icon="pi pi-plus"
-    (onClick)="createCompany()"
-  />
+  @if (isAdmin()) {
+    <p-button
+      label="Nova Empresa"
+      icon="pi pi-plus"
+      (onClick)="createCompany()"
+    />
+  }
 </div>
 
 <!-- Resumo de certificados: faixa fina (padrão do app) — itens clicáveis filtram -->
@@ -62,7 +64,7 @@
 <div class="section secao-ledger">
   <div class="row-between" style="margin-bottom: 1.25rem">
     <p-iconfield class="toolbar-search">
-      <p-inputicon styleClass="pi pi-search" />
+      <p-inputicon class="pi pi-search" />
       <input
         pInputText
         id="company-search"
@@ -145,7 +147,7 @@
       paginatorDropdownAppendTo="body"
       [sortField]="'nome'"
       [sortOrder]="1"
-      [tableStyle]="{ 'min-width': '52rem' }"
+      [tableStyle]="{ 'min-width': '60rem' }"
     >
       <ng-template #header>
         <tr>
@@ -153,6 +155,7 @@
           <th class="col-id col-center">ID Domínio</th>
           <th pSortableColumn="nome" class="col-empresa col-left">Empresa <p-sorticon field="nome" /></th>
           <th pSortableColumn="cnpj" class="col-cnpj col-center">CNPJ <p-sorticon field="cnpj" /></th>
+          <th class="col-acesso col-center">Acesso</th>
           <th pSortableColumn="validade_cert" class="col-cert col-center">Certificado <p-sorticon field="validade_cert" /></th>
           <th class="col-acao col-center">Ações</th>
         </tr>
@@ -194,6 +197,27 @@
             <span class="table-code">{{ formatCnpj(company.cnpj) }}</span>
           </td>
 
+          <td class="col-acesso col-center">
+            @if (!company.has_access) {
+              <p-tag value="Sem acesso" severity="secondary" />
+            } @else {
+              <div class="acesso-cell">
+                <p-tag
+                  [value]="company.access_active ? 'Ativo' : 'Inativo'"
+                  [severity]="company.access_active ? 'success' : 'danger'"
+                />
+                @if (company.access_must_change_password) {
+                  <i
+                    class="pi pi-key acesso-pendente"
+                    pTooltip="Senha provisória pendente"
+                    tooltipPosition="top"
+                    aria-label="Senha provisória pendente"
+                  ></i>
+                }
+              </div>
+            }
+          </td>
+
           <td class="col-cert col-center">
             <div class="cert-cell">
               <p-tag [value]="certLabel(company)" [pt]="{ root: statusTagClass(company) }" />
@@ -204,38 +228,51 @@
           </td>
 
           <td class="col-acao col-center">
-            <div class="table-actions">
-              <p-button
-                icon="pi pi-pencil"
-                [text]="true"
-                [rounded]="true"
-                size="small"
-                severity="secondary"
-                pTooltip="Editar cadastro"
-                tooltipPosition="top"
-                ariaLabel="Editar empresa"
-                (onClick)="editCompany(company.id)"
-              />
-              <span class="acoes-sep" aria-hidden="true"></span>
-              <p-button
-                icon="pi pi-trash"
-                [text]="true"
-                [rounded]="true"
-                size="small"
-                severity="danger"
-                pTooltip="Excluir definitivamente"
-                tooltipPosition="top"
-                ariaLabel="Excluir empresa"
-                (onClick)="confirmDelete(company)"
-              />
-            </div>
+            @if (isAdmin()) {
+              <div class="table-actions">
+                <p-button
+                  icon="pi pi-key"
+                  [text]="true"
+                  [rounded]="true"
+                  size="small"
+                  severity="secondary"
+                  pTooltip="Acesso do cliente (login e senha)"
+                  tooltipPosition="top"
+                  ariaLabel="Gerenciar acesso do cliente"
+                  (onClick)="abrirAcesso(company)"
+                />
+                <p-button
+                  icon="pi pi-pencil"
+                  [text]="true"
+                  [rounded]="true"
+                  size="small"
+                  severity="secondary"
+                  pTooltip="Editar cadastro"
+                  tooltipPosition="top"
+                  ariaLabel="Editar empresa"
+                  (onClick)="editCompany(company.id)"
+                />
+                <span class="acoes-sep" aria-hidden="true"></span>
+                <p-button
+                  icon="pi pi-trash"
+                  [text]="true"
+                  [rounded]="true"
+                  size="small"
+                  severity="danger"
+                  pTooltip="Excluir definitivamente"
+                  tooltipPosition="top"
+                  ariaLabel="Excluir empresa"
+                  (onClick)="confirmDelete(company)"
+                />
+              </div>
+            }
           </td>
         </tr>
       </ng-template>
 
       <ng-template #emptymessage>
         <tr>
-          <td colspan="6">
+          <td colspan="7">
             @if (loading()) {
               <div class="empty-skeletons">
                 @for (row of [1, 2, 3, 4, 5]; track row) {
@@ -269,6 +306,12 @@
       </ng-template>
     </p-table>
   </div>
+
+  <app-acesso-cliente-dialog
+    [(visible)]="acessoDialog"
+    [empresa]="acessoEmpresa()"
+    (changed)="loadCompanies()"
+  />
 
   <!-- Barra fixa de seleção (só quando há seleção) -->
   @if (selectedCount() > 0) {

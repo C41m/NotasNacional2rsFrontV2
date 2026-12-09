@@ -1,0 +1,258 @@
+<div class="detalhe-container">
+  <div class="page-header det-header">
+  <div>
+    <p-button label="Voltar" icon="pi pi-arrow-left" [text]="true" (onClick)="voltar()" />
+    <div class="det-title-row">
+      <h1 class="page-title">{{ detalhe()?.assunto || 'Solicitação' }}</h1>
+      @if (detalhe(); as item) {
+        <span class="det-status det-status-{{ item.status }}">{{ statusLabels[item.status] }}</span>
+      }
+    </div>
+    @if (detalhe(); as cabecalho) {
+      <p class="page-subtitle">Solicitação #{{ cabecalho.public_id.slice(0, 8) }}</p>
+    }
+  </div>
+</div>
+
+@if (loading()) {
+  <section class="section det-skeleton">
+    <p-skeleton width="40%" height="1.5rem" />
+    <p-skeleton width="60%" height="1rem" />
+    <p-skeleton width="100%" height="4rem" />
+    <p-skeleton width="100%" height="8rem" />
+  </section>
+} @else if (detalhe(); as item) {
+  <section class="section det-meta">
+    <div class="det-fato">
+      <span class="det-fato-rotulo">Empresa</span>
+      <span class="det-fato-valor">{{ item.empresa_nome || '—' }}</span>
+    </div>
+    <div class="det-fato">
+      <span class="det-fato-rotulo">Aberta por</span>
+      <span class="det-fato-valor">{{ item.criado_por_nome || '—' }}</span>
+    </div>
+    <div class="det-fato">
+      <span class="det-fato-rotulo">Criada em</span>
+      <span class="det-fato-valor det-fato-data">{{ formatDateTime(item.created_at) }}</span>
+    </div>
+    <div class="det-fato">
+      <span class="det-fato-rotulo">Atualizada em</span>
+      <span class="det-fato-valor det-fato-data">{{ formatDateTime(item.updated_at) }}</span>
+    </div>
+  </section>
+
+  @if (item.emissao; as emissao) {
+    <section class="section det-emissao">
+      <div class="det-emissao-topo">
+        <h2 class="det-titulo">Dados para emissão</h2>
+        <p-tag
+          [value]="item.nota_entregue ? 'Nota entregue' : 'Nota pendente'"
+          [severity]="item.nota_entregue ? 'success' : 'warn'"
+        />
+      </div>
+      <div class="det-emissao-grid">
+        <div class="det-fato">
+          <span class="det-fato-rotulo">Cliente</span>
+          <span class="det-fato-valor">{{ emissao.tomador_nome }}</span>
+        </div>
+        <div class="det-fato">
+          <span class="det-fato-rotulo">{{ emissao.tomador_tipo === 'PJ' ? 'CNPJ' : 'CPF' }}</span>
+          <span class="det-fato-valor mono">{{ formatDocumento(emissao.tomador_documento, emissao.tomador_tipo) }}</span>
+        </div>
+        <div class="det-fato">
+          <span class="det-fato-rotulo">Inscrição municipal</span>
+          <span class="det-fato-valor">{{ emissao.tomador_im || '—' }}</span>
+        </div>
+        <div class="det-fato">
+          <span class="det-fato-rotulo">Competência</span>
+          <span class="det-fato-valor">{{ formatPeriodo(emissao.competencia) }}</span>
+        </div>
+        <div class="det-fato">
+          <span class="det-fato-rotulo">E-mail</span>
+          <span class="det-fato-valor">{{ emissao.tomador_email || '—' }}</span>
+        </div>
+        <div class="det-fato">
+          <span class="det-fato-rotulo">Telefone</span>
+          <span class="det-fato-valor">{{ emissao.tomador_telefone || '—' }}</span>
+        </div>
+        <div class="det-fato">
+          <span class="det-fato-rotulo">Valor do serviço</span>
+          <span class="det-fato-valor">{{ formatCurrency(emissao.valor_servico) }}</span>
+        </div>
+        <div class="det-fato">
+          <span class="det-fato-rotulo">Retenção de ISS</span>
+          <span class="det-fato-valor">{{ issLabel(emissao) }}</span>
+        </div>
+        <div class="det-fato">
+          <span class="det-fato-rotulo">Local de prestação</span>
+          <span class="det-fato-valor">
+            {{ emissao.municipio_prestacao || emissao.municipio }}/{{ emissao.uf_prestacao || emissao.uf }}
+          </span>
+        </div>
+        <div class="det-fato det-emissao-full">
+          <span class="det-fato-rotulo">Endereço do cliente</span>
+          <span class="det-fato-valor">{{ enderecoCompleto(emissao) }}</span>
+        </div>
+        <div class="det-fato det-emissao-full">
+          <span class="det-fato-rotulo">Descrição do serviço</span>
+          <span class="det-fato-valor det-emissao-texto">{{ emissao.descricao_servico }}</span>
+        </div>
+        @if (emissao.observacoes) {
+          <div class="det-fato det-emissao-full">
+            <span class="det-fato-rotulo">Observações</span>
+            <span class="det-fato-valor det-emissao-texto">{{ emissao.observacoes }}</span>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (item.acoes.length) {
+    <div class="det-acoes">
+      @for (acao of item.acoes; track acao) {
+        @if (acao !== 'respondida' && (acao !== 'encerrada' || podeEncerrarDireto())) {
+          <p-button
+            [label]="acao === 'em_atendimento' ? 'Assumir' : 'Encerrar'"
+            icon="pi pi-check"
+            [loading]="alterandoStatus() === acao"
+            [disabled]="alterandoStatus() !== null || enviando()"
+            (onClick)="confirmarStatus(acao)"
+          />
+        }
+      }
+    </div>
+  }
+
+  @if (item.status === 'aberta' && auth.currentUser()?.role !== 'empresa') {
+    <p-message severity="warn" style="display: block; margin-bottom: 1rem;">
+      <i class="pi pi-exclamation-triangle"></i>
+      Esta solicitação está <strong>aberta</strong>. Clique em <strong>Assumir</strong> acima para iniciar o atendimento.
+    </p-message>
+  }
+
+  <section class="section">
+    <h2 class="det-titulo">Conversa</h2>
+    @for (mensagem of item.mensagens; track $index) {
+      <article class="det-mensagem">
+        <header>
+          <strong>{{ mensagem.autor_nome || 'Usuário' }}</strong>
+          <time>{{ formatDateTime(mensagem.created_at) }}</time>
+        </header>
+        <p class="det-corpo">{{ mensagem.corpo }}</p>
+        @if (mensagem.anexos.length) {
+          <div class="det-anexos">
+            @for (anexo of mensagem.anexos; track anexo.id) {
+              <button type="button" class="det-anexo" (click)="download(anexo.id, anexo.nome_original)">
+                <i class="pi pi-paperclip"></i>
+                <span class="det-anexo-nome" [title]="anexo.nome_original">{{ anexo.nome_original }}</span>
+                <small>{{ tamanhoArquivo(anexo.tamanho) }}</small>
+              </button>
+            }
+          </div>
+        }
+      </article>
+    } @empty {
+      <p class="det-vazio">Nenhuma mensagem.</p>
+    }
+  </section>
+
+  @if (podeResponder()) {
+  <section class="section det-responder">
+    <h2 class="det-titulo">Responder</h2>
+    @if (ehInterno() && ehEmissao()) {
+      <p class="det-ajuda">
+        Para entregar a nota, anexe o PDF/XML e clique em <strong>Enviar nota</strong>.
+        “Enviar mensagem” serve para dúvidas e não exige anexo.
+      </p>
+      <small class="det-ajuda-arquivo" [class.det-ajuda-ok]="temNotaAnexada()">
+        @if (temNotaAnexada()) {
+          Nota anexada, pronta para envio.
+        } @else if (notaEntregue()) {
+          Nota já entregue; novas mensagens podem ser apenas texto.
+        } @else {
+          Anexe a nota em PDF ou XML para entregar.
+        }
+      </small>
+    }
+    <textarea
+      class="det-textarea"
+      rows="3"
+      placeholder="Escreva sua mensagem…"
+      aria-label="Mensagem da resposta"
+      aria-describedby="det-corpo-contador"
+      [(ngModel)]="corpo"
+      name="corpo"
+      [maxlength]="limiteCorpo"
+    ></textarea>
+    <small id="det-corpo-contador" class="det-contador" [class.det-contador-limite]="corpo().length >= limiteCorpo">
+      {{ corpo().length }} / {{ limiteCorpo }} caracteres
+    </small>
+    <input
+      #arquivoInput
+      class="det-file-input"
+      type="file"
+      multiple
+      (change)="onArquivos($event)"
+      aria-label="Anexar arquivos"
+    />
+    <div class="det-anexar">
+      <p-button label="Anexar arquivo" icon="pi pi-paperclip" [text]="true" (onClick)="abrirArquivos()" />
+      @if (arquivos().length) {
+        <ul class="det-arquivos-lista">
+          @for (arquivo of arquivos(); track $index) {
+            <li>
+              <i class="pi pi-paperclip" aria-hidden="true"></i>
+              <span>{{ arquivo.name }}</span>
+              <small>({{ arquivo.size }} bytes)</small>
+              <button type="button" aria-label="Remover anexo" (click)="removerArquivo($index)">
+                <i class="pi pi-times" aria-hidden="true"></i>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    <div class="det-botoes">
+      <p-button
+        class="det-enviar"
+        label="Enviar mensagem"
+        icon="pi pi-send"
+        [loading]="enviando()"
+        [disabled]="!corpo().trim() || enviando() || alterandoStatus() !== null"
+        (onClick)="enviar(false)"
+      />
+      @if (ehInterno() && ehEmissao()) {
+        <p-button
+          label="Enviar nota"
+          icon="pi pi-file-pdf"
+          [loading]="enviando()"
+          [disabled]="!podeEntregarNota()"
+          (onClick)="enviarNota()"
+        />
+      }
+      @if (ehInterno()) {
+        <p-button
+          label="Responder e encerrar"
+          icon="pi pi-check-circle"
+          severity="secondary"
+          [outlined]="true"
+          [loading]="enviando()"
+          [disabled]="(!corpo().trim() && !(ehEmissao() && (temNotaAnexada() || notaEntregue()))) || enviando() || alterandoStatus() !== null"
+          (onClick)="confirmarEnviarEEncerrar()"
+        />
+      }
+    </div>
+  </section>
+  } @else if (auth.currentUser()?.role === 'empresa' && item.status !== 'encerrada') {
+    <section class="section">
+      <p class="det-vazio">
+        @if (item.status === 'aberta') {
+          Aguarde a equipe assumir a solicitação.
+        } @else {
+          A equipe está atendendo. O campo de resposta será liberado quando houver uma resposta.
+        }
+      </p>
+    </section>
+  }
+}
+</div>

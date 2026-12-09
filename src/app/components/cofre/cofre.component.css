@@ -1,0 +1,208 @@
+/* Cofre de documentos — reaproveita page-header/section/table-wrap do tema. */
+
+.cofre-resumo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.cofre-resumo-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.cofre-titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--app-text);
+}
+
+.cofre-desc {
+  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+  color: var(--app-text-muted);
+}
+
+.cofre-contagens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cofre-contagem {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.55rem;
+  background: var(--app-surface);
+}
+
+.cofre-contagem-numero {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cofre-contagem-rotulo {
+  font-size: 0.75rem;
+  color: var(--app-text-muted);
+}
+
+.cofre-contagem--ok .cofre-contagem-numero {
+  color: var(--p-green-600, #16a34a);
+}
+
+.cofre-contagem--warn .cofre-contagem-numero {
+  color: var(--p-amber-600, #d97706);
+}
+
+.cofre-contagem--muted .cofre-contagem-numero {
+  color: var(--app-text-dim);
+}
+
+.cofre-vazio {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--app-text-muted);
+}
+
+.cofre-job {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--app-text-dim);
+}
+
+.cofre-progresso {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.cofre-progresso-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--app-text-muted);
+}
+
+.cofre-progresso-numero {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.cofre-erro {
+  color: var(--p-red-600, #dc2626);
+}
+
+.cofre-filtros {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 0.75rem;
+}
+
+/* Busca ocupa a segunda linha (duas colunas) e as ações ficam ao lado,
+   como na barra de filtros de Notas Salvas. */
+.cofre-filtro-busca {
+  grid-column: span 2;
+}
+
+.cofre-filtro-acoes {
+  justify-content: flex-end;
+}
+
+.cofre-chips {
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+
+@media (max-width: 900px) {
+  .cofre-filtros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .cofre-filtros {
+    grid-template-columns: 1fr;
+  }
+
+  .cofre-filtro-busca {
+    grid-column: span 1;
+  }
+}
+
+.cofre-tabela {
+  padding: 0;
+}
+
+.cofre-arquivo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.cofre-arquivo .table-name {
+  max-width: 100%;
+}
+
+.cofre-arquivo-pasta {
+  font-size: 0.72rem;
+  color: var(--app-text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cofre-arquivo-erro {
+  font-size: 0.72rem;
+  color: var(--p-amber-700, #b45309);
+}
+
+:host-context(html.dark-theme) .cofre-arquivo-erro {
+  color: #fbbf24;
+}
+
+.cofre-cnpj {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.72rem;
+  color: var(--app-text-muted);
+}
+
+.cofre-tipo {
+  white-space: nowrap;
+}
+
+/* Coluna de ações: centraliza o grupo inteiro, inclusive quando há um só ícone. */
+:host .table-actions {
+  justify-content: center;
+}
+
+.cofre-vazio-tabela {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  color: var(--app-text-muted);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .cofre-resumo-topo {
+    flex-direction: column;
+  }
+
+  .cofre-select,
+  .cofre-busca {
+    flex-basis: 100%;
+  }
+}

@@ -1,0 +1,218 @@
+<div class="login-page">
+  <!-- ═══ PAINEL DE MARCA ═══════════════════════════════════════════ -->
+  <aside class="brand-panel" aria-label="Apresentação da 2RS">
+    <div class="intro">
+      <p class="eyebrow">
+        <img class="eyebrow-logo" src="logo-2rs.png" alt="" aria-hidden="true" width="912" height="511" />
+        <strong class="eyebrow-brand">2RS</strong>
+        <span class="eyebrow-divider" aria-hidden="true"></span>
+        Contabilidade e gestão de negócios
+      </p>
+      @if (interno) {
+        <h1>Operação em ordem.<br />Atendimento com <span>mais agilidade.</span></h1>
+        <p class="intro-copy">
+          Usuários, empresas, notas e solicitações em um só lugar —
+          com acesso restrito por perfil e rastreabilidade completa.
+        </p>
+      } @else {
+        <h1>Sua empresa em ordem. Suas decisões com <span>mais clareza.</span></h1>
+        <p class="intro-copy">
+          Notas fiscais, documentos e solicitações em um só lugar —
+          com atendimento humano e acesso seguro por empresa.
+        </p>
+      }
+
+      <!-- Gráfico decorativo: não transmite dado, apenas assinatura visual -->
+      <div class="visual" aria-hidden="true">
+        <svg viewBox="0 0 560 205" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="visual-bars" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" style="stop-color: var(--brand-green)" stop-opacity=".24" />
+              <stop offset="1" style="stop-color: var(--brand-green)" stop-opacity=".02" />
+            </linearGradient>
+          </defs>
+          <g class="chart-bars">
+            <rect x="18" y="143" width="36" height="62" rx="3" />
+            <rect x="76" y="128" width="36" height="77" rx="3" />
+            <rect x="134" y="112" width="36" height="93" rx="3" />
+            <rect x="192" y="94" width="36" height="111" rx="3" />
+            <rect x="250" y="78" width="36" height="127" rx="3" />
+            <rect x="308" y="59" width="36" height="146" rx="3" />
+            <rect x="366" y="42" width="36" height="163" rx="3" />
+            <rect x="424" y="24" width="36" height="181" rx="3" />
+            <rect x="482" y="8" width="36" height="197" rx="3" />
+          </g>
+          <path class="trend-soft" d="M0 168 C110 157 170 137 244 119 S390 79 535 18" />
+          <path class="trend-line" d="M0 168 C110 157 170 137 244 119 S390 79 535 18" />
+          <path class="trend-arrow" d="M518 18 L538 14 L531 35" />
+        </svg>
+
+        <span class="feature one">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5M10 13h6M10 17h6" />
+          </svg>
+          {{ interno ? 'Empresas' : 'Notas fiscais' }}
+        </span>
+        <span class="feature two">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M3 7.5h7l2 2H21v10H3z" /><path d="M3 7.5V5h7l2 2.5" />
+          </svg>
+          {{ interno ? 'Solicitações' : 'Documentos' }}
+        </span>
+        <span class="feature three">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M4 19V9h4v10zM10 19V5h4v14zM16 19V2h4v17z" />
+          </svg>
+          {{ interno ? 'Auditoria' : 'Gestão' }}
+        </span>
+      </div>
+    </div>
+
+    <footer class="brand-footer">2RS Soluções em Contabilidade e Gestão de Negócios</footer>
+  </aside>
+
+  <!-- ═══ PAINEL DE ACESSO ══════════════════════════════════════════ -->
+  <main class="login-panel" role="main">
+    <div class="login-content">
+      @if (interno) {
+        <p class="login-eyebrow"><span class="status-dot" aria-hidden="true"></span> Acesso interno</p>
+        <h2>Área da equipe</h2>
+        <p class="login-subtitle">Acesse com o usuário criado pelo administrador.</p>
+      } @else {
+        <p class="login-eyebrow"><span class="status-dot" aria-hidden="true"></span> Área do cliente</p>
+        <h2>Bem-vindo de volta</h2>
+        <p class="login-subtitle">Acesse o ambiente seguro da sua empresa com o CNPJ.</p>
+      }
+
+      <form class="login-form" (ngSubmit)="entrar()" novalidate>
+        <!-- Enquanto autentica, o fieldset bloqueia campos e botões do formulário. -->
+        <fieldset class="login-campos" [disabled]="carregando()">
+        <div class="field">
+          <label for="login-id">{{ rotulo }}</label>
+          @if (interno) {
+            <input
+              #campoId
+              id="login-id"
+              name="identifier"
+              type="text"
+              pInputText
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="Seu usuário"
+              [(ngModel)]="identifier"
+              [disabled]="carregando()"
+              [class.invalid]="!!erro() && !identifier().trim()"
+              [attr.aria-invalid]="!!erro() && !identifier().trim()"
+              [attr.aria-describedby]="erro() ? 'login-error' : null"
+              required
+            />
+          } @else {
+            <input
+              #campoId
+              id="login-id"
+              name="identifier"
+              type="text"
+              pInputText
+              inputmode="numeric"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="18"
+              placeholder="00.000.000/0000-00"
+              [ngModel]="formatarCnpj(identifier())"
+              (ngModelChange)="somenteDigitos($event)"
+              [class.invalid]="!!erro() && !identifier().trim()"
+              [attr.aria-invalid]="!!erro() && !identifier().trim()"
+              [attr.aria-describedby]="erro() ? 'login-error' : null"
+              required
+            />
+          }
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="login-senha">Senha</label>
+            <a
+              class="text-link"
+              [class.login-link-bloqueado]="carregando()"
+              [attr.tabindex]="carregando() ? -1 : null"
+              href="mailto:contato@2rscontabilidade.com?subject=Recupera%C3%A7%C3%A3o%20de%20senha%20-%202RS%20Notas"
+            >Esqueceu a senha?</a>
+          </div>
+          <p-password
+            inputId="login-senha"
+            name="password"
+            [(ngModel)]="password"
+            [disabled]="carregando()"
+            [feedback]="false"
+            [toggleMask]="true"
+            autocomplete="current-password"
+            ariaLabel="Senha de acesso"
+            placeholder="Digite sua senha"
+            styleClass="w-full"
+            [inputStyle]="{ width: '100%' }"
+            [pt]="{
+              maskIcon: { 'aria-label': 'Ocultar senha', role: 'button', tabindex: '0' },
+              unmaskIcon: { 'aria-label': 'Mostrar senha', role: 'button', tabindex: '0' }
+            }"
+            [class.invalid]="!!erro() && !password()"
+            [attr.aria-invalid]="!!erro() && !password()"
+          />
+        </div>
+
+        @if (erro()) {
+          <p-message
+            id="login-error"
+            styleClass="login-error"
+            severity="error"
+            variant="outlined"
+            size="small"
+            role="alert"
+            aria-live="polite"
+          >{{ erro() }}</p-message>
+        }
+
+        <p-button
+          type="submit"
+          label="Entrar no painel"
+          styleClass="login-submit"
+          [loading]="carregando()"
+          [disabled]="carregando()"
+        />
+        </fieldset>
+      </form>
+
+      <div class="login-divider"></div>
+      @if (interno) {
+        <p class="first-access">
+          É uma empresa?
+          <a
+            routerLink="/login"
+            [class.login-link-bloqueado]="carregando()"
+            [attr.tabindex]="carregando() ? -1 : null"
+          >Acesse o portal do cliente</a>!
+        </p>
+      } @else {
+        <p class="first-access">
+          Primeiro acesso?
+          <a
+            href="mailto:contato@2rscontabilidade.com?subject=Cadastro%202RS%20Notas"
+            [class.login-link-bloqueado]="carregando()"
+            [attr.tabindex]="carregando() ? -1 : null"
+          >Fale com a 2RS</a>
+          para liberar sua empresa.
+        </p>
+        <p class="first-access access-switch">
+          É da equipe 2RS?
+          <a
+            routerLink="/login-interno"
+            [class.login-link-bloqueado]="carregando()"
+            [attr.tabindex]="carregando() ? -1 : null"
+          >Acesso interno</a>.
+        </p>
+      }
+
+    </div>
+  </main>
+</div>

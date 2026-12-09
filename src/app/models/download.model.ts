@@ -16,6 +16,12 @@ export interface CompanyProgress {
   notas_done: number;
   notas_total: number;
   notas_salvas: number;
+  /** Inseridas nesta execução (sinônimo de notas_salvas nos lotes novos). */
+  notas_novas?: number;
+  notas_atualizadas?: number;
+  notas_inalteradas?: number;
+  /** Eventos de cancelamento recebidos junto com as notas. */
+  eventos?: number;
   valorServico: number;
   valorIss: number;
   notasPrestadas: number;

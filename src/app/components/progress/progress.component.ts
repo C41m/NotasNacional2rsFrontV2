@@ -10,7 +10,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
 import { ApiService } from '../../services/api.service';
 import { ToastService } from '../../services/toast.service';
-import { BatchStatus, CompanyProgress } from '../../models/download.model';
+import { BatchStatus } from '../../models/download.model';
 import { formatCnpj } from '../../shared/format';
 
 type BatchState = 'queued' | 'processing' | 'cancelling' | 'cancelled' | 'success' | 'failed';
@@ -75,15 +75,75 @@ export class ProgressComponent implements OnInit, OnDestroy {
     return 'Histórico completo';
   });
 
-  readonly successSummary = computed(() => {
-    const empresas = this.status()?.total ?? 0;
+  /** Veredito em uma frase: o que o lote significou, não só que terminou. */
+  readonly veredito = computed(() => {
     const notas = this.totalNotas();
-    const salvas = this.totalSalvas();
-    const empresaLabel = empresas === 1 ? 'empresa concluída' : 'empresas concluídas';
-    const notaLabel = notas === 1 ? 'nota baixada' : 'notas baixadas';
-    const salvaLabel = salvas === 1 ? 'salva' : 'salvas';
-    return `${empresas} ${empresaLabel} • ${notas} ${notaLabel} • ${salvas} ${salvaLabel} no banco nesta execução`;
+    const novas = this.totalNovas();
+    const existentes = this.totalJaSalvas();
+    const eventos = this.totalEventos();
+    const erros = this.totalErro();
+
+    const detalhe: string[] = [
+      `${notas} ${notas === 1 ? 'nota processada' : 'notas processadas'}`
+    ];
+    if (existentes) {
+      detalhe.push(`${existentes} já ${existentes === 1 ? 'existia' : 'existiam'}`);
+    }
+    if (eventos) {
+      detalhe.push(`${eventos} ${eventos === 1 ? 'evento' : 'eventos'} de cancelamento`);
+    }
+    if (erros) {
+      detalhe.push(`${erros} ${erros === 1 ? 'erro' : 'erros'}`);
+    }
+
+    if (erros) {
+      return {
+        tom: 'warn' as const,
+        titulo: `${erros} ${erros === 1 ? 'empresa com falha' : 'empresas com falha'}`,
+        detalhe: detalhe.join(' · ')
+      };
+    }
+    if (notas === 0) {
+      return {
+        tom: 'warn' as const,
+        titulo: 'Nenhuma nota retornada',
+        detalhe: eventos
+          ? `A ADN não devolveu notas; ${eventos} ${eventos === 1 ? 'evento' : 'eventos'} de cancelamento.`
+          : 'A ADN não devolveu notas para este lote.'
+      };
+    }
+    if (novas > 0) {
+      return {
+        tom: 'success' as const,
+        titulo: `${novas} ${novas === 1 ? 'nota nova importada' : 'notas novas importadas'}`,
+        detalhe: detalhe.join(' · ')
+      };
+    }
+    return {
+      tom: 'success' as const,
+      titulo: 'Nenhuma nota nova — tudo já estava no banco',
+      detalhe: detalhe.join(' · ')
+    };
   });
+
+  /** No fim do lote a barra de progresso é sempre 100%: vira ruído. */
+  readonly tabelaStyle = computed(() => ({
+    'min-width': this.isTerminal() ? '62rem' : '68rem'
+  }));
+
+  readonly resumoAuditoria = computed(() => {
+    const partes = [
+      `${this.totalNotas()} notas`,
+      `${this.totalNotasPrestadas()} prestadas`,
+      `${this.totalNotasTomadas()} tomadas`
+    ];
+    if (this.totalEventos()) partes.push(`${this.totalEventos()} eventos`);
+    if (this.totalErro()) partes.push(`${this.totalErro()} erros`);
+    return partes.join(' · ');
+  });
+
+  readonly auditoriaAberta = signal(false);
+  private auditoriaInicializada = false;
 
   readonly overallPct = computed(() => {
     const s = this.status();
@@ -97,10 +157,30 @@ export class ProgressComponent implements OnInit, OnDestroy {
     return Object.values(companies).reduce((sum, c) => sum + (c?.notas_done ?? 0), 0);
   });
 
-  readonly totalSalvas = computed(() => {
+  /** Inseridas nesta execução (lotes antigos só têm notas_salvas). */
+  readonly totalNovas = computed(() => {
     const companies = this.status()?.companies;
     if (!companies) return 0;
-    return Object.values(companies).reduce((sum, c) => sum + (c?.notas_salvas ?? 0), 0);
+    return Object.values(companies).reduce(
+      (sum, c) => sum + (c?.notas_novas ?? c?.notas_salvas ?? 0),
+      0
+    );
+  });
+
+  /** Já existiam no banco — iguais (inalteradas) ou regravadas (atualizadas). */
+  readonly totalJaSalvas = computed(() => {
+    const companies = this.status()?.companies;
+    if (!companies) return 0;
+    return Object.values(companies).reduce(
+      (sum, c) => sum + (c?.notas_atualizadas ?? 0) + (c?.notas_inalteradas ?? 0),
+      0
+    );
+  });
+
+  readonly totalEventos = computed(() => {
+    const companies = this.status()?.companies;
+    if (!companies) return 0;
+    return Object.values(companies).reduce((sum, c) => sum + (c?.eventos ?? 0), 0);
   });
 
   readonly totalValorServico = computed(() => {
@@ -219,7 +299,8 @@ export class ProgressComponent implements OnInit, OnDestroy {
       cnpj: c?.cnpj ?? '',
       notasDone: c?.notas_done ?? 0,
       notasTotal: c?.notas_total ?? 0,
-      notasSalvas: c?.notas_salvas ?? 0,
+      novas: c?.notas_novas ?? c?.notas_salvas ?? 0,
+      eventos: c?.eventos ?? 0,
       valorServico: c?.valorServico ?? 0,
       valorIss: c?.valorIss ?? 0,
       notasPrestadas: c?.notasPrestadas ?? 0,
@@ -275,6 +356,11 @@ export class ProgressComponent implements OnInit, OnDestroy {
         this.lastUpdated.set(new Date());
         if (ProgressComponent.TERMINAL.includes(status.status as BatchState)) {
           this.stopPolling();
+          if (!this.auditoriaInicializada) {
+            this.auditoriaInicializada = true;
+            // Auditoria é a explicação do lote: abre sozinha quando há o que explicar.
+            this.auditoriaAberta.set(this.totalEventos() > 0 || this.totalErro() > 0);
+          }
         }
       },
       error: err => {
@@ -286,6 +372,10 @@ export class ProgressComponent implements OnInit, OnDestroy {
   }
 
   // ── Ações ───────────────────────────────────────────────────────
+  onAuditToggle(evento: Event): void {
+    this.auditoriaAberta.set((evento.target as HTMLDetailsElement).open);
+  }
+
   cancel(): void {
     if (this.canceling() || !this.batchId()) return;
     this.canceling.set(true);

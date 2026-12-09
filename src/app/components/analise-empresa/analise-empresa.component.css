@@ -1,0 +1,433 @@
+/* PGDAS x NFS-e — herda os padrões de stat-card/chart-card/audit-table. */
+
+.fiscal-section {
+  margin-bottom: 1.5rem;
+}
+
+.analise-kpis-section {
+  margin-bottom: 1.5rem;
+}
+
+.analise-chart {
+  margin-top: 1rem;
+}
+
+.analise-kpis-section .section-title {
+  margin-bottom: 0.75rem;
+}
+
+/* KPIs de notas e do Simples usam a mesma ficha (fiscal-kpi). */
+.analise-kpis {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.analise-kpis-heroes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.75rem;
+}
+
+.analise-kpis-minis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.fiscal-kpi.analise-kpi--prest {
+  --kpi-accent: var(--p-primary-color, #0f766e);
+}
+
+.fiscal-kpi.analise-kpi--tom {
+  --kpi-accent: #0369a1;
+}
+
+:host-context(html.dark-theme) .fiscal-kpi.analise-kpi--prest {
+  --kpi-accent: var(--p-primary-color, #2dd4bf);
+}
+
+:host-context(html.dark-theme) .fiscal-kpi.analise-kpi--tom {
+  --kpi-accent: #7dd3fc;
+}
+
+.analise-kpi--hero {
+  padding: 1rem 1.15rem 0.9rem;
+}
+
+.analise-kpi--hero .fiscal-kpi-valor {
+  font-size: 1.9rem;
+}
+
+.analise-kpi--mini {
+  padding: 0.65rem 0.8rem 0.55rem;
+  gap: 0.2rem;
+}
+
+.analise-kpi--mini .fiscal-kpi-label {
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+}
+
+.analise-kpi--mini .fiscal-kpi-valor {
+  font-size: 1.05rem;
+}
+
+.analise-kpi--mini .fiscal-kpi-contexto {
+  padding-top: 0.3rem;
+  font-size: 0.66rem;
+}
+
+.analise-kpi .text-success {
+  color: #15803d;
+}
+
+.analise-kpi .text-danger {
+  color: #b91c1c;
+}
+
+:host-context(html.dark-theme) .analise-kpi .text-success {
+  color: #86efac;
+}
+
+:host-context(html.dark-theme) .analise-kpi .text-danger {
+  color: #fca5a5;
+}
+
+@media (max-width: 1100px) {
+  .analise-kpis-minis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .analise-kpis-heroes {
+    grid-template-columns: 1fr;
+  }
+
+  .analise-kpis-minis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .analise-kpis-minis {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Textos secundários sobre a faixa cinza dos KPIs precisam de um tom mais
+   escuro que o --app-text-dim para passar em AA no tema claro. */
+:host .stats-strip .hero-sub,
+:host .stats-strip .strip-sub {
+  color: #475569;
+}
+
+:host-context(html.dark-theme) .stats-strip .hero-sub,
+:host-context(html.dark-theme) .stats-strip .strip-sub {
+  color: var(--app-text-dim);
+}
+
+/* KPIs no idioma do ledger: superfície plana, régua superior de 2px, rótulo
+   micro em caixa alta, número em mono e contexto separado por fio. */
+.fiscal-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.fiscal-kpi {
+  --kpi-accent: var(--app-border-strong, #cbd5e1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.85rem 0.95rem 0.75rem;
+  border: 1px solid var(--app-border);
+  border-top: 2px solid var(--kpi-accent);
+  border-radius: 4px;
+  background: var(--app-surface);
+}
+
+.fiscal-kpi--declarado {
+  --kpi-accent: var(--p-primary-color, #0f766e);
+}
+
+.fiscal-kpi--emitido {
+  --kpi-accent: #b45309;
+}
+
+.fiscal-kpi--diferenca {
+  --kpi-accent: var(--app-text-dim);
+}
+
+.fiscal-kpi--positivo {
+  --kpi-accent: #b91c1c;
+}
+
+.fiscal-kpi--negativo {
+  --kpi-accent: #a16207;
+}
+
+.fiscal-kpi--carga {
+  --kpi-accent: #475569;
+}
+
+.fiscal-kpi-label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--app-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fiscal-kpi-valor {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--app-text);
+  overflow-wrap: anywhere;
+}
+
+.fiscal-kpi-moeda {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--app-text-muted);
+}
+
+.fiscal-kpi-unidade {
+  margin-left: 0.1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--app-text-muted);
+}
+
+.fiscal-kpi--positivo .fiscal-kpi-valor {
+  color: #b91c1c;
+}
+
+.fiscal-kpi--negativo .fiscal-kpi-valor {
+  color: #a16207;
+}
+
+.fiscal-kpi-contexto {
+  margin-top: auto;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--app-border);
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: var(--app-text-muted);
+}
+
+.fiscal-kpi-barra {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--app-surface-2);
+  overflow: hidden;
+}
+
+.fiscal-kpi-barra > span {
+  display: block;
+  height: 100%;
+  background: var(--kpi-accent);
+  transition: width 300ms ease;
+}
+
+:host-context(html.dark-theme) .fiscal-kpi--declarado {
+  --kpi-accent: var(--p-primary-color, #2dd4bf);
+}
+
+:host-context(html.dark-theme) .fiscal-kpi--emitido {
+  --kpi-accent: #fbbf24;
+}
+
+:host-context(html.dark-theme) .fiscal-kpi--positivo {
+  --kpi-accent: #f87171;
+}
+
+:host-context(html.dark-theme) .fiscal-kpi--negativo {
+  --kpi-accent: #fbbf24;
+}
+
+:host-context(html.dark-theme) .fiscal-kpi--carga {
+  --kpi-accent: #94a3b8;
+}
+
+:host-context(html.dark-theme) .fiscal-kpi--positivo .fiscal-kpi-valor {
+  color: #f87171;
+}
+
+:host-context(html.dark-theme) .fiscal-kpi--negativo .fiscal-kpi-valor {
+  color: #fbbf24;
+}
+
+@media (max-width: 1100px) {
+  .fiscal-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .fiscal-kpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fiscal-insights {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.fiscal-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.55rem;
+  background: var(--app-surface-2);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #475569;
+}
+
+:host-context(html.dark-theme) .fiscal-insight {
+  color: var(--app-text-muted);
+}
+
+.fiscal-insight .pi {
+  margin-top: 0.1rem;
+  font-size: 0.85rem;
+}
+
+.fiscal-insight--ok {
+  border-color: color-mix(in srgb, var(--p-green-500, #22c55e) 35%, transparent);
+}
+
+.fiscal-insight--ok .pi {
+  color: var(--p-green-600, #16a34a);
+}
+
+.fiscal-insight--atencao {
+  border-color: color-mix(in srgb, var(--p-amber-500, #f59e0b) 40%, transparent);
+}
+
+.fiscal-insight--atencao .pi {
+  color: var(--p-amber-600, #d97706);
+}
+
+.fiscal-insight--alerta {
+  border-color: color-mix(in srgb, var(--p-red-500, #ef4444) 38%, transparent);
+}
+
+.fiscal-insight--alerta .pi {
+  color: var(--p-red-600, #dc2626);
+}
+
+.fiscal-insight--info .pi {
+  color: var(--p-primary-color, #0f766e);
+}
+
+.fiscal-chart {
+  margin-bottom: 1rem;
+}
+
+/* RBT12 como medidor secundário: 4 cards em cima (padrão do Painel) e o
+   limite logo abaixo, sem competir com os KPIs. */
+.fiscal-limite {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.75rem;
+  background: var(--app-surface);
+}
+
+.fiscal-limite-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.fiscal-limite-rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--app-text-muted);
+}
+
+.fiscal-limite-valor {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.fiscal-limite-pct {
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--p-primary-color, #2dd4bf) 16%, transparent);
+  color: #115e59;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+:host-context(html.dark-theme) .fiscal-limite-pct {
+  color: var(--p-primary-color, #2dd4bf);
+}
+
+.fiscal-limite-trilha {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--app-surface-2);
+  overflow: hidden;
+}
+
+.fiscal-limite-barra {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--p-primary-color, #2dd4bf);
+  transition: width 300ms ease;
+}
+
+.fiscal-table {
+  margin-top: 0.25rem;
+}
+
+.fiscal-negativo {
+  color: var(--p-amber-700, #b45309);
+}
+
+.fiscal-positivo {
+  color: var(--p-red-600, #dc2626);
+}
+
+:host-context(html.dark-theme) .fiscal-negativo {
+  color: #fbbf24;
+}
+
+:host-context(html.dark-theme) .fiscal-positivo {
+  color: #f87171;
+}

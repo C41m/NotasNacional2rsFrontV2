@@ -10,11 +10,12 @@ import { TagModule } from 'primeng/tag';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
 import { ChartModule } from 'primeng/chart';
-import type { ChartData, ChartOptions, Plugin } from 'chart.js';
+import type { ChartData, ChartOptions } from 'chart.js';
 import { ApiService } from '../../services/api.service';
 import { ToastService } from '../../services/toast.service';
 import { Company } from '../../models/company.model';
 import { NotasAnaliseEmpresa, NotasAnaliseMatrizItem, NotasAnaliseAtividade, NotasSerieItem } from '../../models/nota.model';
+import { AnaliseFiscal } from '../../models/analise-fiscal.model';
 import { formatCnpj, formatCompact } from '../../shared/format';
 
 @Component({
@@ -33,7 +34,8 @@ import { formatCnpj, formatCompact } from '../../shared/format';
     TooltipModule,
     ChartModule
   ],
-  templateUrl: './analise-empresa.component.html'
+  templateUrl: './analise-empresa.component.html',
+  styleUrl: './analise-empresa.component.css'
 })
 export class AnaliseEmpresaComponent implements OnInit {
   private readonly api = inject(ApiService);
@@ -48,6 +50,8 @@ export class AnaliseEmpresaComponent implements OnInit {
   readonly competenciaFinal = signal<Date | null>(this.janelaPadraoFinal());
 
   readonly data = signal<NotasAnaliseEmpresa | null>(null);
+  readonly fiscal = signal<AnaliseFiscal | null>(null);
+  readonly fiscalLoading = signal(false);
   readonly loading = signal(false);
   readonly error = signal('');
   readonly ultimaAtualizacao = signal<Date | null>(null);
@@ -160,7 +164,7 @@ export class AnaliseEmpresaComponent implements OnInit {
     const tp = d.notas_prestadas ? d.valor_prestado / d.notas_prestadas : 0;
     const tt = d.notas_tomadas ? d.valor_tomado / d.notas_tomadas : 0;
     const fmt = (v: number) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    return `Prestadas ${fmt(tp)} · Tomadas ${fmt(tt)}`;
+    return `P ${fmt(tp)} · T ${fmt(tt)}`;
   });
 
   /** Mix agrupado por tipo (Prestadas/Tomadas): top 5 por R$ + "Outras" com subtotais. */
@@ -314,16 +318,14 @@ export class AnaliseEmpresaComponent implements OnInit {
 
   // Sync filters into URL on every change (replaceUrl to keep history light). Removes keys explicitly set to null.
   private syncQueryParams(): void {
+    // A barra de endereços não carrega mais os filtros: eles ficam só no
+    // estado da tela. Links antigos com parâmetros continuam aceitos na
+    // abertura; a primeira interação limpa a URL.
+    if (this.route.snapshot.queryParamMap.keys.length === 0) return;
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-      queryParams: {
-        empresa_id: this.empresaId(),
-        role: this.role(),
-        competencia_inicio: this.mesParaYYYYMM(this.competenciaInicial()),
-        competencia_fim: this.mesParaYYYYMM(this.competenciaFinal())
-      }
+      queryParams: {},
+      replaceUrl: true
     });
   }
 
@@ -348,15 +350,17 @@ export class AnaliseEmpresaComponent implements OnInit {
   readonly pctRetido = computed(() => this.data()?.pct_retido_cp_irrf ?? null);
 
   ngOnInit(): void {
-    this.hydrateFromQueryParams();
-    // Empresa informada na URL (deep link): carrega a análise imediatamente,
-    // em paralelo com a lista de empresas. O ranking abaixo só existe para
-    // escolher a empresa padrão quando a URL não traz `empresa_id`.
-    const empresaDaUrl = !!this.empresaId();
+    // A lista chega antes de hidratar a URL: assim o p-select já conhece a
+    // empresa escolhida e mostra o nome em vez do placeholder.
     this.api.listCompanies(1, 1000, '').subscribe({
       next: list => {
         this.empresasOptions.set(list ?? []);
-        if (empresaDaUrl) return;
+        this.hydrateFromQueryParams();
+        const empresaDaUrl = !!this.empresaId();
+        if (empresaDaUrl) {
+          this.load();
+          return;
+        }
         // Padrão de abertura: 2RS SOLUCOES (a própria empresa); se não existir,
         // cai para a empresa de maior faturamento como antes.
         const preferida = (list ?? []).find(c => (c.nome ?? '').toUpperCase().includes('2RS SOLUCOES'));
@@ -382,13 +386,13 @@ export class AnaliseEmpresaComponent implements OnInit {
         });
       },
       error: () => {
-        if (empresaDaUrl) return;
-        this.toast.error('Não foi possível carregar a lista de empresas.', 'Erro');
+        this.hydrateFromQueryParams();
+        if (!this.empresaId()) {
+          this.toast.error('Não foi possível carregar a lista de empresas.', 'Erro');
+        }
         this.load();
       }
     });
-
-    if (empresaDaUrl) this.load();
   }
 
   @HostListener('document:keydown', ['$event'])
@@ -414,6 +418,7 @@ export class AnaliseEmpresaComponent implements OnInit {
   load(): void {
     if (!this.empresaId()) {
       this.data.set(null);
+      this.fiscal.set(null);
       this.loading.set(false);
       return;
     }
@@ -423,6 +428,7 @@ export class AnaliseEmpresaComponent implements OnInit {
     }
     this.loading.set(true);
     this.error.set('');
+    this.loadFiscal();
     this.api.getAnaliseEmpresa({
       empresa_id: this.empresaId()!,
       role: this.role(),
@@ -447,6 +453,170 @@ export class AnaliseEmpresaComponent implements OnInit {
     if (!date) return null;
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
   }
+
+  /** PGDAS x NFS-e: carga independente da analise de notas (nao bloqueia a tela). */
+  private loadFiscal(): void {
+    const empresaId = this.empresaId();
+    if (!empresaId) {
+      this.fiscal.set(null);
+      return;
+    }
+    this.fiscalLoading.set(true);
+    this.api
+      .getAnaliseFiscal({
+        empresa_id: empresaId,
+        competencia_inicio: this.mesParaYYYYMM(this.competenciaInicial()),
+        competencia_fim: this.mesParaYYYYMM(this.competenciaFinal())
+      })
+      .subscribe({
+        next: (resposta) => {
+          this.fiscal.set(resposta);
+          this.fiscalLoading.set(false);
+        },
+        error: () => {
+          this.fiscal.set(null);
+          this.fiscalLoading.set(false);
+        }
+      });
+  }
+
+  // ---------- PGDAS x NFS-e ----------
+
+  readonly fiscalStatusLabel: Record<string, string> = {
+    conforme: 'Conforme',
+    atencao: 'Atenção',
+    divergente: 'Divergente',
+    sem_pgdas: 'Sem PGDAS',
+    sem_nfse: 'Sem NFSe',
+    sem_movimento: 'Sem movimento'
+  };
+
+  readonly fiscalStatusClasse: Record<string, string> = {
+    conforme: 'status-tag status-conforme',
+    atencao: 'status-tag status-atencao',
+    divergente: 'status-tag status-critico',
+    sem_pgdas: 'status-tag status-neutro',
+    sem_nfse: 'status-tag status-neutro',
+    sem_movimento: 'status-tag status-neutro'
+  };
+
+  readonly fiscalTemDas = computed(() =>
+    (this.fiscal()?.competencias ?? []).some((linha) => (linha.das ?? 0) > 0)
+  );
+
+  /** Média declarada por competência com PGDAS (contexto do card principal). */
+  readonly fiscalMediaDeclarada = computed(() => {
+    const resumo = this.fiscal()?.resumo;
+    if (!resumo || !resumo.com_pgdas) return null;
+    return resumo.receita_declarada / resumo.com_pgdas;
+  });
+
+  /** Quanto as notas cobrem do que foi declarado (0 a 100). */
+  readonly fiscalCobertura = computed(() => {
+    const resumo = this.fiscal()?.resumo;
+    if (!resumo || !resumo.receita_declarada) return null;
+    return Math.min(100, Math.max(0, (resumo.receita_emitida / resumo.receita_declarada) * 100));
+  });
+
+  readonly fiscalClasseDiferenca = computed(() => {
+    const total = this.fiscal()?.resumo.divergencia_total;
+    if (total === null || total === undefined) return 'fiscal-kpi--neutro';
+    return total > 0 ? 'fiscal-kpi--positivo' : total < 0 ? 'fiscal-kpi--negativo' : 'fiscal-kpi--neutro';
+  });
+
+  readonly fiscalChart = computed<ChartData>(() => {
+    const dados = this.fiscal();
+    const linhas = dados?.competencias ?? [];
+    const temDas = linhas.some((linha) => (linha.das ?? 0) > 0);
+
+    const datasets: NonNullable<ChartData['datasets']> = [
+      {
+        label: 'PGDAS (declarado)',
+        data: linhas.map((linha) => linha.receita_pgdas ?? 0),
+        backgroundColor: 'rgba(45, 212, 191, 0.75)',
+        borderColor: '#0f766e',
+        borderWidth: 1,
+        borderRadius: 3
+      },
+      {
+        label: 'NFS-e (emitido)',
+        data: linhas.map((linha) => linha.receita_nfse),
+        backgroundColor: 'rgba(251, 191, 36, 0.75)',
+        borderColor: '#b45309',
+        borderWidth: 1,
+        borderRadius: 3
+      }
+    ];
+
+    if (temDas) {
+      datasets.push({
+        label: 'DAS',
+        type: 'line',
+        data: linhas.map((linha) => linha.das ?? 0),
+        borderColor: '#64748b',
+        backgroundColor: 'rgba(100, 116, 139, 0.15)',
+        borderWidth: 2,
+        pointRadius: 3,
+        tension: 0.3,
+        yAxisID: 'y1'
+      });
+    }
+
+    return {
+      labels: linhas.map((linha) => `${linha.competencia.slice(5, 7)}/${linha.competencia.slice(0, 4)}`),
+      datasets
+    } as ChartData;
+  });
+
+  readonly fiscalOptions = computed<ChartOptions>(() => {
+    const temDas = (this.fiscal()?.competencias ?? []).some((linha) => (linha.das ?? 0) > 0);
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } },
+        tooltip: {
+          callbacks: {
+            label: (ctx) =>
+              `${ctx.dataset.label}: ${new Intl.NumberFormat('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+              }).format(Number(ctx.parsed.y ?? 0))}`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: {
+          beginAtZero: true,
+          ticks: {
+            callback: (valor) =>
+              new Intl.NumberFormat('pt-BR', {
+                notation: 'compact',
+                maximumFractionDigits: 1
+              }).format(Number(valor))
+          }
+        },
+        ...(temDas
+          ? {
+              y1: {
+                position: 'right' as const,
+                beginAtZero: true,
+                grid: { drawOnChartArea: false },
+                ticks: {
+                  callback: (valor: string | number) =>
+                    new Intl.NumberFormat('pt-BR', {
+                      notation: 'compact',
+                      maximumFractionDigits: 1
+                    }).format(Number(valor))
+                }
+              }
+            }
+          : {})
+      }
+    } as ChartOptions;
+  });
 
   onEmpresaChange(value: number | null): void {
     this.empresaId.set(value);

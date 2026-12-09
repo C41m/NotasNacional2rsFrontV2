@@ -1,0 +1,87 @@
+<p-dialog
+  [visible]="visible()"
+  (visibleChange)="fechar($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '34rem', 'max-width': '96vw' }"
+  header="Acesso do cliente"
+>
+  @if (loading()) {
+    <div class="acesso-loading">
+      <p-skeleton width="60%" height="1.2rem" />
+      <p-skeleton width="100%" height="2.5rem" />
+      <p-skeleton width="100%" height="2.5rem" />
+    </div>
+  } @else if (erro()) {
+    <p class="acesso-erro" role="alert">{{ erro() }}</p>
+    <p-button label="Tentar novamente" icon="pi pi-refresh" [outlined]="true" (onClick)="recarregar()" />
+  } @else if (empresa(); as empresaAtual) {
+    <p class="acesso-empresa">{{ empresaAtual.nome }}</p>
+    <p class="acesso-login">
+      Login por CNPJ: <code>{{ formatCnpj(empresaAtual.cnpj) }}</code>
+    </p>
+
+    @if (acesso(); as dados) {
+      @if (!dados.has_access) {
+        <p-message severity="info" style="display: block; margin-bottom: 1rem;">
+          Esta empresa ainda não possui login. Crie o acesso e entregue a senha provisória ao cliente.
+        </p-message>
+        <div class="acesso-acoes">
+          <p-button
+            label="Criar acesso"
+            icon="pi pi-user-plus"
+            [loading]="salvando()"
+            (onClick)="criarAcesso()"
+          />
+        </div>
+      } @else {
+        <div class="acesso-tags">
+          <p-tag
+            [value]="dados.is_active ? 'Acesso ativo' : 'Acesso inativo'"
+            [severity]="dados.is_active ? 'success' : 'danger'"
+          />
+          @if (dados.must_change_password) {
+            <p-tag value="Senha provisória pendente" severity="warn" />
+          }
+        </div>
+
+        @if (tempPassword()) {
+          <div class="acesso-senha">
+            <span class="acesso-senha-rotulo">Senha provisória</span>
+            <div class="acesso-senha-linha">
+              <code class="acesso-senha-valor">{{ tempPassword() }}</code>
+              <p-button
+                [label]="copiado() ? 'Copiado' : 'Copiar'"
+                [icon]="copiado() ? 'pi pi-check' : 'pi pi-copy'"
+                size="small"
+                [text]="true"
+                (onClick)="copiarSenhaAcesso()"
+              />
+            </div>
+            <small class="acesso-aviso">
+              Esta senha não será exibida novamente. O cliente deverá trocá-la no primeiro acesso.
+            </small>
+          </div>
+        }
+
+        <div class="acesso-acoes">
+          <p-button
+            label="Gerar senha provisória"
+            icon="pi pi-key"
+            [loading]="salvando()"
+            (onClick)="confirmarResetAcesso()"
+          />
+          <p-button
+            [label]="dados.is_active ? 'Desativar acesso' : 'Ativar acesso'"
+            [icon]="dados.is_active ? 'pi pi-ban' : 'pi pi-check-circle'"
+            [severity]="dados.is_active ? 'danger' : 'success'"
+            [outlined]="true"
+            [loading]="salvando()"
+            (onClick)="confirmarSituacaoAcesso()"
+          />
+        </div>
+      }
+    }
+  }
+</p-dialog>

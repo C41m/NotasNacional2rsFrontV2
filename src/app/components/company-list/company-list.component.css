@@ -1,0 +1,10 @@
+.acesso-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.acesso-pendente {
+  color: var(--p-amber-700);
+  font-size: 0.8rem;
+}

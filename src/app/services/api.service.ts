@@ -1,9 +1,16 @@
 // src/app/services/api.service.ts
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Company, CompanyCreate, CompanyUpdate } from '../models/company.model';
-import { BatchRequest, BatchStatus, DownloadType } from '../models/download.model';
+import {
+  Company,
+  CompanyAccess,
+  CompanyAccessPassword,
+  CompanyCreate,
+  CompanyCreated,
+  CompanyUpdate
+} from '../models/company.model';
+import { BatchRequest, BatchStatus } from '../models/download.model';
 import { Auditoria, AuditoriaVisaoGeral } from '../models/auditoria.model';
 import {
   DocumentoFiscal,
@@ -23,18 +30,27 @@ import {
   NotasEmpresaRanking,
   NotasSerieItem
 } from '../models/nota.model';
+import { AnaliseFiscal } from '../models/analise-fiscal.model';
+import {
+  DriveConnection,
+  DriveSaveRequest,
+  DriveTestRequest,
+  DriveTestResult
+} from '../models/drive.model';
+import {
+  CofreArquivo,
+  CofreArquivos,
+  CofreJob,
+  CofreStatus
+} from '../models/cofre.model';
+import { SILENT_ERROR } from './http-context';
 import { environment } from '../../environments/environment';
-
-/**
- * Chave validada pelo backend via `Depends(verify_api_key)` (Header X-API-Key).
- * Ausente => FastAPI responde 422 (não 401), porque o Header(...) é obrigatório.
- */
-const API_KEY = '12345678';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
-  private baseUrl: string;
+  /** Base URL já resolvida (environment + runtime config), reutilizada pelo AuthService. */
+  readonly baseUrl: string;
 
   constructor() {
     this.baseUrl = environment.apiUrl;
@@ -45,16 +61,6 @@ export class ApiService {
     if (runtimeConfig?.apiUrl && runtimeConfig.apiUrl.startsWith('http')) {
       this.baseUrl = runtimeConfig.apiUrl;
     }
-  }
-
-  /**
-   * Cabeçalhos de autenticação.
-   * O interceptor (error.interceptor) injeta X-API-Key automaticamente em toda
-   * requisição; este helper permanece para deixar explícito nos endpoints de
-   * auditoria/documentos, que exigem o header por contrato do backend.
-   */
-  private authHeaders(): Record<string, string> {
-    return { 'X-API-Key': API_KEY };
   }
 
   /** Monta HttpParams ignorando valores vazios/undefined. */
@@ -72,7 +78,7 @@ export class ApiService {
   // ==================== Companies ====================
 
   listCompanies(page = 1, limit = 20, search = ''): Observable<Company[]> {
-    return this.http.get<Company[]>(`${this.baseUrl}/companies`, {
+    return this.http.get<Company[]>(`${this.baseUrl}/companies/`, {
       params: this.params({ page, limit, search: search.trim() || undefined })
     });
   }
@@ -81,8 +87,30 @@ export class ApiService {
     return this.http.get<Company>(`${this.baseUrl}/companies/${id}`);
   }
 
-  createCompany(company: CompanyCreate): Observable<Company> {
-    return this.http.post<Company>(`${this.baseUrl}/companies`, company);
+  createCompany(company: CompanyCreate): Observable<CompanyCreated> {
+    return this.http.post<CompanyCreated>(`${this.baseUrl}/companies/`, company);
+  }
+
+  getCompanyAccess(id: string | number): Observable<CompanyAccess> {
+    return this.http.get<CompanyAccess>(`${this.baseUrl}/companies/${id}/access`);
+  }
+
+  createCompanyAccess(id: string | number): Observable<CompanyAccessPassword> {
+    return this.http.post<CompanyAccessPassword>(
+      `${this.baseUrl}/companies/${id}/access`, {}
+    );
+  }
+
+  resetCompanyAccessPassword(id: string | number): Observable<CompanyAccessPassword> {
+    return this.http.post<CompanyAccessPassword>(
+      `${this.baseUrl}/companies/${id}/access/reset-password`, {}
+    );
+  }
+
+  updateCompanyAccess(id: string | number, isActive: boolean): Observable<CompanyAccess> {
+    return this.http.patch<CompanyAccess>(
+      `${this.baseUrl}/companies/${id}/access`, { is_active: isActive }
+    );
   }
 
   updateCompany(id: string | number, company: CompanyUpdate): Observable<Company> {
@@ -119,7 +147,7 @@ export class ApiService {
   downloadBatchFile(batchId: string): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/nfse/batch-download/${batchId}/file`, {
       responseType: 'blob',
-      headers: this.authHeaders()
+      
     });
   }
 
@@ -144,7 +172,7 @@ export class ApiService {
 
   listTiposDocumento(): Observable<TipoDocumento[]> {
     return this.http.get<TipoDocumento[]>(`${this.baseUrl}/documentos/tipos/`, {
-      headers: this.authHeaders()
+      
     });
   }
 
@@ -153,21 +181,21 @@ export class ApiService {
   getNotasResumo(filtros: NotaFiltros): Observable<NotasDashboardResumo> {
     return this.http.get<NotasDashboardResumo>(`${this.baseUrl}/nfse/notas/dashboard/resumo`, {
       params: this.params({ ...filtros }),
-      headers: this.authHeaders()
+      
     });
   }
 
   getNotasSeries(filtros: NotaFiltros): Observable<NotasSerieItem[]> {
     return this.http.get<NotasSerieItem[]>(`${this.baseUrl}/nfse/notas/dashboard/series`, {
       params: this.params({ ...filtros }),
-      headers: this.authHeaders()
+      
     });
   }
 
   getNotasEmpresas(filtros: NotaFiltros, limit = 10): Observable<NotasEmpresaRanking[]> {
     return this.http.get<NotasEmpresaRanking[]>(`${this.baseUrl}/nfse/notas/dashboard/empresas`, {
       params: this.params({ ...filtros, limit }),
-      headers: this.authHeaders()
+      
     });
   }
 
@@ -176,7 +204,17 @@ export class ApiService {
   ): Observable<NotasAnaliseEmpresa> {
     return this.http.get<NotasAnaliseEmpresa>(`${this.baseUrl}/nfse/analise/empresa`, {
       params: this.params({ ...filtros }),
-      headers: this.authHeaders()
+      
+    });
+  }
+
+  getAnaliseFiscal(filtros: {
+    empresa_id: number;
+    competencia_inicio?: string | null;
+    competencia_fim?: string | null;
+  }): Observable<AnaliseFiscal> {
+    return this.http.get<AnaliseFiscal>(`${this.baseUrl}/nfse/analise/fiscal`, {
+      params: this.params({ ...filtros })
     });
   }
 
@@ -189,27 +227,27 @@ export class ApiService {
   ): Observable<PaginatedResponse<NotaResumo>> {
     return this.http.get<PaginatedResponse<NotaResumo>>(`${this.baseUrl}/nfse/notas`, {
       params: this.params({ ...filtros, page, page_size: pageSize, sort, order }),
-      headers: this.authHeaders()
+      
     });
   }
 
   getNota(id: string | number): Observable<NotaDetalhe> {
     return this.http.get<NotaDetalhe>(`${this.baseUrl}/nfse/notas/${id}`, {
-      headers: this.authHeaders()
+      
     });
   }
 
   downloadNotaXml(id: string | number): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/nfse/notas/${id}/xml`, {
       responseType: 'blob',
-      headers: this.authHeaders()
+      
     });
   }
 
   downloadNotaDanfse(id: string | number): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/nfse/notas/${id}/danfse`, {
       responseType: 'blob',
-      headers: this.authHeaders()
+      
     });
   }
 
@@ -226,11 +264,7 @@ export class ApiService {
       xml: string;
     }>;
   }): Observable<NfseOut[]> {
-    return this.http.post<NfseOut[]>(
-      `${this.baseUrl}/nfse/salvar-xml`,
-      request,
-      { headers: this.authHeaders() }
-    );
+    return this.http.post<NfseOut[]>(`${this.baseUrl}/nfse/salvar-xml`, request);
   }
 
   // ==================== NFSe Relatório XLSX ====================
@@ -254,7 +288,7 @@ export class ApiService {
     return this.http.get(`${this.baseUrl}/nfse/relatorio/xlsx`, {
       params,
       responseType: 'blob',
-      headers: this.authHeaders()
+      
     });
   }
 
@@ -262,20 +296,20 @@ export class ApiService {
 
   getDocumentoFiscal(id: string | number): Observable<DocumentoFiscal> {
     return this.http.get<DocumentoFiscal>(`${this.baseUrl}/documentos/${id}`, {
-      headers: this.authHeaders()
+      
     });
   }
 
   createDocumentoFiscal(doc: DocumentoFiscalCreate): Observable<DocumentoFiscal> {
     return this.http.post<DocumentoFiscal>(`${this.baseUrl}/documentos/`, doc, {
-      headers: this.authHeaders()
+      
     });
   }
 
   /** DELETE devolve 204 — o corpo é vazio, por isso `unknown`. */
   deleteDocumentoFiscal(id: string | number): Observable<unknown> {
     return this.http.delete<unknown>(`${this.baseUrl}/documentos/${id}`, {
-      headers: this.authHeaders()
+      
     });
   }
 
@@ -284,7 +318,7 @@ export class ApiService {
   getVisaoGeral(periodo: string): Observable<AuditoriaVisaoGeral> {
     return this.http.get<AuditoriaVisaoGeral>(`${this.baseUrl}/auditoria/visao-geral`, {
       params: this.params({ periodo }),
-      headers: this.authHeaders()
+      
     });
   }
 
@@ -293,30 +327,96 @@ export class ApiService {
     const digits = cnpj.replace(/\D/g, '');
     return this.http.get<Auditoria>(`${this.baseUrl}/auditoria/empresa/${digits}`, {
       params: this.params({ periodo }),
-      headers: this.authHeaders()
+      
     });
   }
 
   getPeriodos(): Observable<string[]> {
     return this.http.get<string[]>(`${this.baseUrl}/auditoria/periodos`, {
-      headers: this.authHeaders()
+      
     });
   }
 
   getDashboardKPIs(): Observable<Record<string, unknown>> {
     return this.http.get<Record<string, unknown>>(`${this.baseUrl}/auditoria/dashboard`, {
-      headers: this.authHeaders()
+      
     });
   }
 
   getRankingFatorR(): Observable<Record<string, unknown>[]> {
     return this.http.get<Record<string, unknown>[]>(`${this.baseUrl}/auditoria/dashboard/fator-r`, {
-      headers: this.authHeaders()
+      
     });
   }
 
   downloadAuditoriaXlsx(periodo: string): void {
     const url = `${this.baseUrl}/auditoria/relatorio/xlsx?periodo=${encodeURIComponent(periodo)}`;
     window.open(url, '_blank');
+  }
+
+  // ==================== Google Drive ====================
+
+  getDriveConnection(): Observable<DriveConnection> {
+    return this.http.get<DriveConnection>(`${this.baseUrl}/integrations/drive`);
+  }
+
+  /** Sem payload, testa a conexão já salva. */
+  testDriveConnection(payload?: DriveTestRequest): Observable<DriveTestResult> {
+    return this.http.post<DriveTestResult>(
+      `${this.baseUrl}/integrations/drive/test`,
+      payload ?? null,
+      { context: this.contextoErroInline() }
+    );
+  }
+
+  saveDriveConnection(payload: DriveSaveRequest): Observable<DriveConnection> {
+    return this.http.put<DriveConnection>(`${this.baseUrl}/integrations/drive`, payload, {
+      context: this.contextoErroInline()
+    });
+  }
+
+  deleteDriveConnection(): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/integrations/drive`);
+  }
+
+  // ==================== Cofre de documentos ====================
+
+  getCofreStatus(): Observable<CofreStatus> {
+    return this.http.get<CofreStatus>(`${this.baseUrl}/cofre/status`);
+  }
+
+  sincronizarCofre(): Observable<CofreJob> {
+    return this.http.post<CofreJob>(`${this.baseUrl}/cofre/sincronizar`, null);
+  }
+
+  listarCofreArquivos(filtros: {
+    status?: string;
+    tipo?: string;
+    empresa_id?: number;
+    periodo?: string;
+    busca?: string;
+    page?: number;
+    page_size?: number;
+  }): Observable<CofreArquivos> {
+    let params = new HttpParams();
+    Object.entries(filtros).forEach(([chave, valor]) => {
+      if (valor !== undefined && valor !== null && `${valor}` !== '') {
+        params = params.set(chave, `${valor}`);
+      }
+    });
+    return this.http.get<CofreArquivos>(`${this.baseUrl}/cofre/arquivos`, { params });
+  }
+
+  reprocessarCofreArquivo(id: number): Observable<CofreArquivo> {
+    return this.http.post<CofreArquivo>(`${this.baseUrl}/cofre/reprocessar/${id}`, null);
+  }
+
+  urlPdfCofre(id: number): string {
+    return `${this.baseUrl}/cofre/arquivos/${id}/pdf`;
+  }
+
+  /** Erro tratado na própria tela — o interceptor não repete em toast. */
+  private contextoErroInline(): HttpContext {
+    return new HttpContext().set(SILENT_ERROR, true);
   }
 }

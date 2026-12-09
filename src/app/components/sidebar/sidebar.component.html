@@ -4,7 +4,7 @@
   </div>
 
   <nav class="sidebar-nav" aria-label="Navegação principal">
-    @for (group of groups; track group.label) {
+    @for (group of groups(); track group.label) {
       <div class="sidebar-group">
         <button
           type="button"
@@ -27,14 +27,26 @@
               <a
                 class="sidebar-link"
                 [routerLink]="item.path"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: item.path === '/companies' || item.path === '/notas' }"
-                ariaCurrentWhenActive="page"
+                [class.active]="isItemActive(item.path)"
+                [attr.aria-current]="isItemActive(item.path) ? 'page' : null"
                 [tabindex]="isGroupOpen(group.label) ? 0 : -1"
+                [attr.aria-label]="
+                  ehSolicitacoes(item.path) && naoLidas() > 0
+                    ? 'Solicitações, ' + rotuloContador(naoLidas())
+                    : null
+                "
                 (click)="navigate.emit()"
               >
                 <i [class]="item.icon"></i>
                 <span>{{ item.label }}</span>
+                @if (ehSolicitacoes(item.path) && naoLidas() > 0) {
+                  <p-badge
+                    class="sidebar-badge"
+                    severity="danger"
+                    [value]="badgeValor(naoLidas())"
+                    [attr.title]="rotuloContador(naoLidas())"
+                  />
+                }
               </a>
             }
           </div>

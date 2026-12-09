@@ -1,7 +1,6 @@
 // src/app/components/company-list/company-list.component.ts
 import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DecimalPipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { ConfirmationService } from 'primeng/api';
 import { TableModule } from 'primeng/table';
@@ -14,8 +13,10 @@ import { TagModule } from 'primeng/tag';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
 import { ApiService } from '../../services/api.service';
+import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { Company } from '../../models/company.model';
+import { AcessoClienteDialogComponent } from '../acesso-cliente-dialog/acesso-cliente-dialog.component';
 import { formatCnpj, formatDate } from '../../shared/format';
 
 const SELECT_ALL_CONFIRM_THRESHOLD = 20;
@@ -33,13 +34,17 @@ const SELECT_ALL_CONFIRM_THRESHOLD = 20;
     CheckboxModule,
     TagModule,
     SkeletonModule,
-    TooltipModule
+    TooltipModule,
+    AcessoClienteDialogComponent
   ],
-  templateUrl: './company-list.component.html'
+  templateUrl: './company-list.component.html',
+  styleUrl: './company-list.component.css'
 })
 export class CompanyListComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
+  readonly isAdmin = computed(() => this.auth.currentUser()?.role === 'admin');
   private readonly confirmationService = inject(ConfirmationService);
   private readonly toast = inject(ToastService);
 
@@ -80,6 +85,10 @@ export class CompanyListComponent implements OnInit {
   readonly selectAllLabel = computed(() =>
     this.allSelectableSelected() ? 'Desmarcar todas' : `Selecionar as ${this.selectableTotal()} válidas`
   );
+
+  // ── Acesso do cliente ───────────────────────────────────────────
+  readonly acessoDialog = signal(false);
+  readonly acessoEmpresa = signal<Company | null>(null);
 
   /** Empresas selecionáveis: apenas as com certificado válido. */
   private selectableIds(): number[] {
@@ -310,6 +319,12 @@ export class CompanyListComponent implements OnInit {
         // Toast exibido pelo interceptor.
       }
     });
+  }
+
+  // ── Acesso do cliente ───────────────────────────────────────────
+  abrirAcesso(company: Company): void {
+    this.acessoEmpresa.set(company);
+    this.acessoDialog.set(true);
   }
 
   startDownload(): void {

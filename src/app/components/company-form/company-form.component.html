@@ -169,3 +169,50 @@
     </div>
   }
 </form>
+
+<p-dialog
+  [visible]="acessoCriado() !== null"
+  (visibleChange)="fecharAcessoCriado($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '32rem', 'max-width': '96vw' }"
+  header="Empresa cadastrada"
+>
+  @if (acessoCriado(); as criada) {
+    <p class="acesso-intro">
+      A empresa <strong>{{ criada.nome }}</strong> foi cadastrada e já tem login de acesso.
+      Entregue os dados abaixo ao cliente.
+    </p>
+
+    <div class="acesso-campo">
+      <span class="acesso-campo-rotulo">Login (CNPJ)</span>
+      <code>{{ formatCnpj(criada.cnpj) }}</code>
+    </div>
+
+    <div class="acesso-senha">
+      <span class="acesso-campo-rotulo">Senha provisória</span>
+      <div class="acesso-senha-linha">
+        <code class="acesso-senha-valor">{{ criada.temporary_password }}</code>
+        <p-button
+          [label]="senhaCopiada() ? 'Copiado' : 'Copiar'"
+          [icon]="senhaCopiada() ? 'pi pi-check' : 'pi pi-copy'"
+          size="small"
+          [text]="true"
+          (onClick)="copiarSenhaAcesso()"
+        />
+      </div>
+    </div>
+
+    <p class="acesso-aviso">
+      Esta senha não será exibida novamente. No primeiro acesso, o cliente será obrigado a trocá-la.
+      Se perder a senha, use “Acesso do cliente” na lista de empresas para gerar outra.
+    </p>
+
+    <div class="row-between" style="margin-top: 1rem">
+      <span></span>
+      <p-button label="Concluir" icon="pi pi-check" (onClick)="concluirCadastro()" />
+    </div>
+  }
+</p-dialog>
+

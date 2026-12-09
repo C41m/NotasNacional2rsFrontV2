@@ -28,9 +28,8 @@ import {
   STATUS_GERAL_LABELS,
   STATUS_PENDENCIA_LABELS
 } from '../../models/auditoria.model';
-// PassThrough: no PrimeNG 22 o p-tag não tem input `class` — bindings arbitrários
+// PassThrough: no PrimeNG 22 o p-tag não tem input `class` - bindings arbitrários
 // são descartados silenciosamente. pt é o canal correto para classes customizadas.
-import { TagPassThrough } from 'primeng/tag';
 import { Subject, takeUntil } from 'rxjs';
 import {
   formatCnpj,

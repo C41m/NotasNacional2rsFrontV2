@@ -1,0 +1,19 @@
+.usuario-tabs ::ng-deep .p-tablist {
+  margin-bottom: 1rem;
+}
+
+.usuario-tabs ::ng-deep .p-tabpanels {
+  padding: 0;
+  background: transparent;
+}
+
+.cliente-acesso {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.cliente-pendente {
+  color: var(--p-amber-700);
+  font-size: 0.8rem;
+}

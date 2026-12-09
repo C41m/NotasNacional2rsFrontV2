@@ -1,0 +1,352 @@
+<!-- ══════════════════════════════════════════════════════════════
+     Configurações — integrações do sistema
+     ══════════════════════════════════════════════════════════════ -->
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Configurações</h1>
+    <p class="page-subtitle">Conexões usadas para guardar e ler documentos</p>
+  </div>
+</div>
+
+@if (carregando()) {
+  <div class="section" aria-busy="true">
+    <p-skeleton height="9rem" borderRadius="0.75rem" />
+  </div>
+} @else {
+  <section class="section" aria-labelledby="drive-titulo">
+    <div class="drive-head">
+      <div class="drive-id">
+        <span class="drive-icone" aria-hidden="true"><i class="pi pi-folder"></i></span>
+        <div>
+          <h2 class="drive-titulo" id="drive-titulo">Google Drive</h2>
+          <p class="drive-desc">
+            Origem dos PDFs do cofre de documentos. O sistema apenas lê a pasta — nunca
+            altera, move ou apaga arquivos no Drive.
+          </p>
+        </div>
+      </div>
+      <p-tag [value]="status().label" [severity]="status().severity" [rounded]="true" />
+    </div>
+
+    @if (conexao(); as conexao) {
+      <dl class="drive-dados">
+        <div class="drive-dado">
+          <dt>Pasta raiz</dt>
+          <dd>{{ conexao.root_folder_name || conexao.root_folder_id }}</dd>
+        </div>
+        <div class="drive-dado">
+          <dt>Conta de serviço</dt>
+          <dd class="mono drive-email">{{ conexao.account_email }}</dd>
+        </div>
+        <div class="drive-dado">
+          <dt>Último teste</dt>
+          <dd>
+            @if (conexao.last_tested_at) {
+              {{ conexao.last_tested_at | date: 'dd/MM/yyyy HH:mm' }}
+            } @else {
+              Nunca testado
+            }
+          </dd>
+        </div>
+      </dl>
+
+      @if (conexao.last_test_ok === false) {
+        <div class="callout callout-danger" role="alert">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <div>
+            <strong>O último teste falhou.</strong>
+            {{ conexao.last_error || 'Confira se a pasta ainda está compartilhada com a conta de serviço.' }}
+          </div>
+        </div>
+      }
+
+      <div class="drive-acoes">
+        <p-button
+          label="Testar conexão"
+          icon="pi pi-refresh"
+          [loading]="testandoSalvo()"
+          (onClick)="testarSalvo()"
+        />
+        <p-button
+          label="Reconfigurar"
+          icon="pi pi-cog"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="abrirDialog()"
+        />
+        <p-button
+          label="Desconectar"
+          icon="pi pi-times"
+          severity="danger"
+          [text]="true"
+          [loading]="desconectando()"
+          (onClick)="desconectar()"
+        />
+      </div>
+    } @else {
+      <div class="callout callout-info">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <div>
+          <strong>Nenhuma pasta conectada.</strong>
+          Conecte a pasta-mãe “Empresas” para o sistema começar a ler os PDFs do Simples
+          Nacional.
+        </div>
+      </div>
+
+      <p-button
+        label="Conectar Google Drive"
+        icon="pi pi-link"
+        (onClick)="abrirDialog()"
+      />
+    }
+  </section>
+}
+
+<!-- ══════════════ Diálogo de conexão ══════════════ -->
+<p-dialog
+  [visible]="dialogAberto()"
+  (visibleChange)="fecharDialog($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '44rem', 'max-width': '96vw' }"
+  header="Conectar Google Drive"
+>
+  <div class="stack">
+    <ol class="drive-passos">
+      <li>
+        No Google Cloud, ative a <strong>Google Drive API</strong> e crie uma
+        <strong>conta de serviço</strong> com chave <strong>JSON</strong>.
+      </li>
+      <li>
+        Envie o JSON abaixo. O e-mail da conta de serviço aparece na caixa de
+        compartilhamento, mais abaixo.
+      </li>
+      <li>
+        No Drive, clique com o botão direito na pasta-mãe <strong>Empresas</strong> →
+        <strong>Compartilhar</strong> → cole esse e-mail → permissão
+        <strong>Leitor</strong> → <strong>Concluído</strong>.
+      </li>
+      <li>
+        Cole o link dessa mesma pasta-mãe aqui, teste e salve. As subpastas das
+        empresas herdam a permissão.
+      </li>
+    </ol>
+
+    <div class="field">
+      <span class="field-label" id="origem-json-rotulo">
+        <i class="pi pi-key"></i> Chave da conta de serviço
+      </span>
+      <div class="seg-group drive-origem" role="group" aria-labelledby="origem-json-rotulo">
+        <button
+          type="button"
+          class="seg-btn"
+          [class.active]="origemJson() === 'arquivo'"
+          [attr.aria-pressed]="origemJson() === 'arquivo'"
+          (click)="trocarOrigem('arquivo')"
+        >
+          Arquivo JSON
+        </button>
+        <button
+          type="button"
+          class="seg-btn"
+          [class.active]="origemJson() === 'colar'"
+          [attr.aria-pressed]="origemJson() === 'colar'"
+          (click)="trocarOrigem('colar')"
+        >
+          Colar JSON
+        </button>
+      </div>
+
+      @if (drive()?.conectado) {
+        <small class="field-hint">
+          A chave salva não é exibida novamente. Para reconfigurar, envie o JSON da conta
+          de serviço outra vez.
+        </small>
+      }
+
+      @if (origemJson() === 'arquivo') {
+        <p-fileupload
+          mode="basic"
+          chooseLabel="Selecionar JSON"
+          chooseIcon="pi pi-upload"
+          accept=".json,application/json"
+          [auto]="true"
+          [customUpload]="true"
+          (onSelect)="onJsonSelect($event)"
+          (onClear)="limparJson()"
+          styleClass="w-full"
+        />
+      } @else {
+        <textarea
+          pTextarea
+          rows="5"
+          class="w-full mono drive-json"
+          [ngModel]="jsonTexto()"
+          (ngModelChange)="aplicarJson($event)"
+          placeholder='Cole aqui o conteúdo do JSON da conta de serviço'
+          aria-label="Conteúdo do JSON da conta de serviço"
+        ></textarea>
+        <small class="field-hint">
+          O conteúdo fica apenas na memória desta tela e é enviado por HTTPS.
+        </small>
+      }
+
+      @if (arquivoNome() && credenciais()) {
+        <div class="drive-chip">
+          <i class="pi pi-check-circle" aria-hidden="true"></i>
+          <span class="drive-chip-nome">{{ arquivoNome() }}</span>
+          <span class="drive-chip-email mono">{{ jsonEmail() }}</span>
+        </div>
+      }
+      @if (jsonErro()) {
+        <small class="field-error" role="alert">{{ jsonErro() }}</small>
+      }
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="drive-pasta">
+        <i class="pi pi-folder"></i> Link da pasta raiz
+      </label>
+      <input
+        pInputText
+        id="drive-pasta"
+        class="w-full mono"
+        [ngModel]="pastaLink()"
+        (ngModelChange)="onPastaChange($event)"
+        placeholder="https://drive.google.com/drive/folders/…"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <small class="field-hint">
+        Use o link da pasta-mãe “Empresas”. No Drive: botão direito na pasta →
+        Compartilhar → Copiar link.
+      </small>
+    </div>
+
+    @if (jsonEmail()) {
+      <div class="drive-compartilhar">
+        <div class="drive-compartilhar-topo">
+          <span class="drive-compartilhar-rotulo">
+            <i class="pi pi-share-alt" aria-hidden="true"></i>
+            No Drive, adicione este e-mail no <strong>Compartilhar</strong> da pasta-mãe
+          </span>
+          <input
+            #emailServico
+            pInputText
+            readonly
+            class="drive-compartilhar-email mono"
+            [value]="jsonEmail()"
+            [pTooltip]="jsonEmail() ?? ''"
+            tooltipPosition="top"
+            tooltipStyleClass="drive-email-tooltip"
+            aria-label="E-mail da conta de serviço para compartilhar a pasta"
+            (focus)="selecionarEmail($event)"
+            (click)="selecionarEmail($event)"
+          />
+          <p-button
+            label="Copiar e-mail"
+            icon="pi pi-copy"
+            size="small"
+            severity="secondary"
+            [text]="true"
+            (onClick)="copiarEmail(emailServico)"
+          />
+        </div>
+        <small class="drive-compartilhar-hint">
+          Permissão <strong>Leitor</strong> · desmarque “Notificar pessoas” ·
+          <strong>Concluído</strong>. As pastas das empresas dentro dela não precisam ser
+          compartilhadas uma a uma.
+        </small>
+      </div>
+    }
+
+    @if (testando()) {
+      <div class="callout callout-info" role="status" aria-live="polite">
+        <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+        <div>
+          <strong>Testando o acesso…</strong>
+          Lendo a pasta raiz e os arquivos filhos.
+        </div>
+      </div>
+    }
+
+    @if (teste(); as resultado) {
+      <div class="drive-resultado" role="status" aria-live="polite">
+        <div class="drive-resultado-topo">
+          <i class="pi pi-check-circle drive-resultado-icone" aria-hidden="true"></i>
+          <div>
+            <strong>Acesso confirmado.</strong>
+            Pasta <span class="drive-resultado-pasta">{{ resultado.pasta.nome }}</span>
+          </div>
+        </div>
+        <div class="drive-contagens">
+          <div class="drive-contagem">
+            <span class="drive-contagem-numero">{{ resultado.resumo.pastas }}</span>
+            <span class="drive-contagem-rotulo">subpastas</span>
+          </div>
+          <div class="drive-contagem">
+            <span class="drive-contagem-numero">{{ resultado.resumo.pdfs }}</span>
+            <span class="drive-contagem-rotulo">PDFs</span>
+          </div>
+          <div class="drive-contagem">
+            <span class="drive-contagem-numero">{{ resultado.resumo.outros }}</span>
+            <span class="drive-contagem-rotulo">outros arquivos</span>
+          </div>
+        </div>
+        <p class="drive-resultado-nota">
+          Contagem apenas dos itens imediatamente dentro desta pasta. A leitura
+          recursiva começa na sincronização.
+        </p>
+        @if (resultado.exemplos.length > 0) {
+          <ul class="drive-exemplos">
+            @for (exemplo of resultado.exemplos; track exemplo) {
+              <li>{{ exemplo }}</li>
+            }
+          </ul>
+        }
+      </div>
+    }
+
+    @if (erroTeste()) {
+      <div class="callout callout-danger" role="alert">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <div>
+          <strong>Não foi possível validar.</strong>
+          {{ erroTeste() }}
+        </div>
+      </div>
+    }
+
+    <div class="row-between">
+      <p-button
+        label="Cancelar"
+        icon="pi pi-times"
+        severity="secondary"
+        [text]="true"
+        type="button"
+        (onClick)="fecharDialog(false)"
+      />
+      <div class="drive-acoes">
+        <p-button
+          label="Testar conexão"
+          icon="pi pi-bolt"
+          severity="secondary"
+          [outlined]="true"
+          [loading]="testando()"
+          [disabled]="!credenciais() || !pastaLink().trim()"
+          (onClick)="testar()"
+        />
+        @if (teste()) {
+          <p-button
+            label="Salvar conexão"
+            icon="pi pi-save"
+            [loading]="salvando()"
+            (onClick)="salvar()"
+          />
+        }
+      </div>
+    </div>
+  </div>
+</p-dialog>

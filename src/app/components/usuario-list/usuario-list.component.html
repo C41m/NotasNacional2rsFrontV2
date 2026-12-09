@@ -1,0 +1,514 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Usuários</h1>
+    <p class="page-subtitle">Contas internas e acessos dos clientes</p>
+  </div>
+  @if (podeGerenciar() && aba() === 'internos') {
+    <p-button label="Novo usuário" icon="pi pi-plus" (onClick)="abrirNovo()" />
+  }
+</div>
+
+<p-tabs class="usuario-tabs" [value]="aba()" (valueChange)="mudarAba($event)">
+  <p-tablist>
+    <p-tab value="internos">
+      <i class="pi pi-users" aria-hidden="true"></i> Internos
+    </p-tab>
+    <p-tab value="clientes">
+      <i class="pi pi-building" aria-hidden="true"></i> Clientes
+    </p-tab>
+  </p-tablist>
+
+  <p-tabpanels>
+    <p-tabpanel value="internos">
+      <section class="section secao-ledger">
+  <div class="row-between" style="margin-bottom: 1.25rem">
+    <p-iconfield class="toolbar-search">
+      <p-inputicon class="pi pi-search" />
+      <input
+        pInputText
+        id="usuario-search"
+        type="text"
+        placeholder="Buscar por nome ou usuário..."
+        [ngModel]="busca()"
+        (ngModelChange)="onBusca($event)"
+        aria-label="Buscar por nome ou usuário"
+        style="width: 100%"
+      />
+      @if (busca()) {
+        <button
+          type="button"
+          class="icon-btn-clear"
+          aria-label="Limpar busca"
+          pTooltip="Limpar busca"
+          tooltipPosition="top"
+          (click)="limparBusca()"
+        >
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      }
+    </p-iconfield>
+  </div>
+
+  <div class="table-wrap">
+    <p-table
+      [value]="usuarios()"
+      dataKey="id"
+      [rowHover]="true"
+      [paginator]="true"
+      [rows]="10"
+      [rowsPerPageOptions]="[10, 25, 50]"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="Mostrando {first}–{last} de {totalRecords} registros"
+      paginatorDropdownAppendTo="body"
+      [loading]="loading()"
+      [sortField]="'nome'"
+      [sortOrder]="1"
+      [tableStyle]="{ 'min-width': '58rem' }"
+    >
+      <ng-template #header>
+        <tr>
+          <th pSortableColumn="nome">Nome <p-sorticon field="nome" /></th>
+          <th pSortableColumn="username">Usuário <p-sorticon field="username" /></th>
+          <th pSortableColumn="role">Perfil <p-sorticon field="role" /></th>
+          <th>Situação</th>
+          <th pSortableColumn="created_at">Criado em <p-sorticon field="created_at" /></th>
+          @if (podeGerenciar()) {
+            <th class="col-acao col-center" style="width: 9rem">Ações</th>
+          }
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-usuario>
+        <tr>
+          <td><span class="table-name">{{ usuario.nome }}</span></td>
+          <td class="mono">{{ usuario.username || '—' }}</td>
+          <td>
+            <p-tag [value]="perfilLabel(usuario.role)" [pt]="{ root: perfilClass(usuario.role) }" />
+          </td>
+          <td>
+            <p-tag
+              [value]="situacaoLabel(usuario)"
+              [pt]="{ root: situacaoClass(usuario) }"
+            />
+          </td>
+          <td class="text-muted text-sm">{{ formatDateTime(usuario.created_at) || '—' }}</td>
+          @if (podeGerenciar()) {
+            <td class="col-acao col-center">
+              <div class="table-actions">
+                <p-button
+                  icon="pi pi-pencil"
+                  [text]="true"
+                  [rounded]="true"
+                  size="small"
+                  severity="secondary"
+                  pTooltip="Editar usuário"
+                  tooltipPosition="top"
+                  ariaLabel="Editar usuário"
+                  (onClick)="abrirEdicao(usuario)"
+                />
+                @if (usuario.role === 'funcionario') {
+                  <p-button
+                    icon="pi pi-key"
+                    [text]="true"
+                    [rounded]="true"
+                    size="small"
+                    severity="secondary"
+                    pTooltip="Gerar senha provisória"
+                    tooltipPosition="top"
+                    ariaLabel="Gerar senha provisória"
+                    (onClick)="confirmarReset(usuario)"
+                  />
+                }
+                @if (!ehProprio(usuario)) {
+                  <p-button
+                    [icon]="usuario.is_active ? 'pi pi-ban' : 'pi pi-check-circle'"
+                    [text]="true"
+                    [rounded]="true"
+                    size="small"
+                    [severity]="usuario.is_active ? 'danger' : 'success'"
+                    [loading]="alterandoSituacaoId() === usuario.id"
+                    [disabled]="alterandoSituacaoId() !== null"
+                    [pTooltip]="usuario.is_active ? 'Desativar acesso' : 'Ativar acesso'"
+                    tooltipPosition="top"
+                    [ariaLabel]="usuario.is_active ? 'Desativar acesso' : 'Ativar acesso'"
+                    (onClick)="confirmarSituacao(usuario)"
+                  />
+                }
+              </div>
+            </td>
+          }
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr>
+          <td [attr.colspan]="podeGerenciar() ? 6 : 5">
+            @if (loading()) {
+              <div class="empty-skeletons">
+                @for (linha of [1, 2, 3]; track linha) {
+                  <p-skeleton width="100%" height="2.25rem" />
+                }
+              </div>
+            } @else if (loadError()) {
+              <div class="empty-state">
+                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                <h3>Não foi possível carregar os usuários</h3>
+                <p>Verifique a conexão com o back-end e tente novamente. A lista não está vazia — ela apenas não carregou.</p>
+                <p-button label="Tentar novamente" icon="pi pi-refresh" [outlined]="true" (onClick)="carregar()" />
+              </div>
+            } @else if (busca()) {
+              <div class="empty-state">
+                <i class="pi pi-users" aria-hidden="true"></i>
+                <h3>Nenhum usuário encontrado</h3>
+                <p>Nenhum usuário interno corresponde à busca.</p>
+                <p-button label="Limpar busca" icon="pi pi-times" (onClick)="limparBusca()" />
+              </div>
+            } @else {
+              <div class="empty-state">
+                <i class="pi pi-users" aria-hidden="true"></i>
+                <h3>Nenhum usuário cadastrado</h3>
+                <p>Crie um usuário para permitir o acesso interno.</p>
+                @if (podeGerenciar()) {
+                  <p-button label="Novo usuário" icon="pi pi-plus" (onClick)="abrirNovo()" />
+                }
+              </div>
+            }
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+      </section>
+    </p-tabpanel>
+
+    <p-tabpanel value="clientes">
+      <section class="section secao-ledger">
+        <div class="row-between" style="margin-bottom: 1.25rem">
+          <p-iconfield class="toolbar-search">
+            <p-inputicon class="pi pi-search" />
+            <input
+              pInputText
+              id="cliente-search"
+              type="text"
+              placeholder="Buscar empresa por nome ou CNPJ..."
+              [ngModel]="buscaClientes()"
+              (ngModelChange)="onBuscaClientes($event)"
+              aria-label="Buscar empresa por nome ou CNPJ"
+              style="width: 100%"
+            />
+            @if (buscaClientes()) {
+              <button
+                type="button"
+                class="icon-btn-clear"
+                aria-label="Limpar busca"
+                pTooltip="Limpar busca"
+                tooltipPosition="top"
+                (click)="limparBuscaClientes()"
+              >
+                <i class="pi pi-times" aria-hidden="true"></i>
+              </button>
+            }
+          </p-iconfield>
+        </div>
+
+        <div class="table-wrap">
+          <p-table
+            [value]="clientes()"
+            dataKey="id"
+            [rowHover]="true"
+            [paginator]="true"
+            [rows]="10"
+            [rowsPerPageOptions]="[10, 25, 50]"
+            [showCurrentPageReport]="true"
+            currentPageReportTemplate="Mostrando {first}–{last} de {totalRecords} registros"
+            paginatorDropdownAppendTo="body"
+            [loading]="clientesLoading()"
+            [sortField]="'nome'"
+            [sortOrder]="1"
+            [tableStyle]="{ 'min-width': '52rem' }"
+          >
+            <ng-template #header>
+              <tr>
+                <th pSortableColumn="nome">Empresa <p-sorticon field="nome" /></th>
+                <th pSortableColumn="cnpj" style="width: 14rem">CNPJ <p-sorticon field="cnpj" /></th>
+                <th style="width: 12rem">Acesso</th>
+                <th class="col-acao col-center" style="width: 5rem">Ações</th>
+              </tr>
+            </ng-template>
+
+            <ng-template #body let-empresa>
+              <tr>
+                <td><span class="table-name">{{ empresa.nome }}</span></td>
+                <td class="mono">{{ formatCnpj(empresa.cnpj) }}</td>
+                <td>
+                  @if (!empresa.has_access) {
+                    <p-tag value="Sem acesso" severity="secondary" />
+                  } @else {
+                    <div class="cliente-acesso">
+                      <p-tag
+                        [value]="empresa.access_active ? 'Ativo' : 'Inativo'"
+                        [severity]="empresa.access_active ? 'success' : 'danger'"
+                      />
+                      @if (empresa.access_must_change_password) {
+                        <i
+                          class="pi pi-key cliente-pendente"
+                          pTooltip="Senha provisória pendente"
+                          tooltipPosition="top"
+                          aria-label="Senha provisória pendente"
+                        ></i>
+                      }
+                    </div>
+                  }
+                </td>
+                <td class="col-acao col-center">
+                  @if (podeGerenciar()) {
+                    <p-button
+                      icon="pi pi-key"
+                      [text]="true"
+                      [rounded]="true"
+                      size="small"
+                      severity="secondary"
+                      pTooltip="Gerenciar acesso do cliente"
+                      tooltipPosition="top"
+                      ariaLabel="Gerenciar acesso do cliente"
+                      (onClick)="abrirAcesso(empresa)"
+                    />
+                  }
+                </td>
+              </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="4">
+                  @if (clientesLoading()) {
+                    <div class="empty-skeletons">
+                      @for (linha of [1, 2, 3]; track linha) {
+                        <p-skeleton width="100%" height="2.25rem" />
+                      }
+                    </div>
+                  } @else if (clientesErro()) {
+                    <div class="empty-state">
+                      <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                      <h3>Não foi possível carregar as empresas</h3>
+                      <p>Verifique a conexão com o back-end e tente novamente.</p>
+                      <p-button label="Tentar novamente" icon="pi pi-refresh" [outlined]="true" (onClick)="carregarClientes()" />
+                    </div>
+                  } @else if (buscaClientes()) {
+                    <div class="empty-state">
+                      <i class="pi pi-building" aria-hidden="true"></i>
+                      <h3>Nenhuma empresa encontrada</h3>
+                      <p>Nenhuma empresa corresponde à busca.</p>
+                      <p-button label="Limpar busca" icon="pi pi-times" (onClick)="limparBuscaClientes()" />
+                    </div>
+                  } @else {
+                    <div class="empty-state">
+                      <i class="pi pi-building" aria-hidden="true"></i>
+                      <h3>Nenhuma empresa cadastrada</h3>
+                      <p>Cadastre empresas para liberar o acesso dos clientes.</p>
+                    </div>
+                  }
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </section>
+    </p-tabpanel>
+  </p-tabpanels>
+</p-tabs>
+
+<app-acesso-cliente-dialog
+  [(visible)]="acessoDialog"
+  [empresa]="acessoEmpresa()"
+  (changed)="carregarClientes()"
+/>
+
+<p-dialog
+  [visible]="novoVisible()"
+  (visibleChange)="fecharNovo($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '34rem', 'max-width': '96vw' }"
+  header="Novo usuário"
+>
+  <form class="stack-sm" (ngSubmit)="criar()">
+    <p class="text-muted text-sm">O acesso é por usuário (e-mail não é credencial). O novo usuário entra no perfil de funcionário.</p>
+
+    <div class="field">
+      <label class="field-label" for="novo-nome"><i class="pi pi-user"></i> Nome</label>
+      <input
+        pInputText
+        id="novo-nome"
+        name="nome"
+        [ngModel]="nome()"
+        (ngModelChange)="nome.set($event)"
+        placeholder="Nome completo"
+        [invalid]="nomeInvalido()"
+      />
+      @if (nomeInvalido()) {
+        <small class="field-error">Informe o nome do usuário.</small>
+      }
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="novo-username"><i class="pi pi-at"></i> Usuário</label>
+      <input
+        pInputText
+        id="novo-username"
+        name="username"
+        class="mono"
+        [ngModel]="username()"
+        (ngModelChange)="username.set($event)"
+        placeholder="Ex.: mariana.silva"
+        [invalid]="usernameInvalido()"
+      />
+      <small class="field-hint">De 3 a 64 caracteres: letras minúsculas, números, ponto, hífen ou underscore.</small>
+      @if (usernameInvalido()) {
+        <small class="field-error">Usuário inválido ou já em uso.</small>
+      }
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="novo-senha"><i class="pi pi-lock"></i> Senha inicial</label>
+      <input
+        pInputText
+        id="novo-senha"
+        name="senha"
+        type="password"
+        [ngModel]="senha()"
+        (ngModelChange)="senha.set($event)"
+        placeholder="Mínimo de 8 caracteres"
+        [invalid]="senhaInvalida()"
+      />
+      @if (senhaInvalida()) {
+        <small class="field-error">Use ao menos 8 caracteres e não repita o usuário.</small>
+      }
+    </div>
+
+    <div class="row-between" style="margin-top: 0.5rem">
+      <p-button
+        label="Cancelar"
+        icon="pi pi-times"
+        severity="secondary"
+        [text]="true"
+        type="button"
+        (onClick)="fecharNovo(false)"
+      />
+      <p-button label="Criar usuário" icon="pi pi-save" type="submit" [loading]="salvando()" />
+    </div>
+  </form>
+</p-dialog>
+
+<p-dialog
+  [visible]="edicaoVisible()"
+  (visibleChange)="fecharEdicao($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '34rem', 'max-width': '96vw' }"
+  header="Editar usuário"
+>
+  <form class="stack-sm" (ngSubmit)="salvarEdicao()">
+    <div class="field">
+      <label class="field-label" for="edit-nome"><i class="pi pi-user"></i> Nome</label>
+      <input
+        pInputText
+        id="edit-nome"
+        name="editNome"
+        [ngModel]="editNome()"
+        (ngModelChange)="editNome.set($event)"
+        placeholder="Nome completo"
+        [invalid]="editNomeInvalido()"
+      />
+      @if (editNomeInvalido()) {
+        <small class="field-error">Informe o nome do usuário.</small>
+      }
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="edit-username"><i class="pi pi-at"></i> Usuário</label>
+      <input
+        pInputText
+        id="edit-username"
+        name="editUsername"
+        class="mono"
+        [ngModel]="editUsername()"
+        (ngModelChange)="aoEditarUsername($event)"
+        [disabled]="editandoProprio()"
+        [invalid]="editUsernameInvalido()"
+      />
+      @if (editandoProprio()) {
+        <small class="field-hint">Você não pode alterar o próprio usuário de acesso.</small>
+      } @else {
+        <small class="field-hint">De 3 a 64 caracteres: letras minúsculas, números, ponto, hífen ou underscore.</small>
+      }
+      @if (editUsernameDuplicado()) {
+        <small class="field-error">Este usuário já está em uso.</small>
+      } @else if (editUsernameInvalido()) {
+        <small class="field-error">Usuário inválido.</small>
+      }
+    </div>
+
+    <div class="field">
+      <span class="field-label"><i class="pi pi-power-off"></i> Situação</span>
+      <p-togglebutton
+        name="editAtivo"
+        [ngModel]="editAtivo()"
+        (ngModelChange)="editAtivo.set($event)"
+        onLabel="Ativo"
+        offLabel="Inativo"
+        [disabled]="editandoProprio()"
+      />
+      @if (editandoProprio()) {
+        <small class="field-hint">Você não pode desativar a própria conta.</small>
+      }
+    </div>
+
+    <div class="row-between" style="margin-top: 0.5rem">
+      <p-button
+        label="Cancelar"
+        icon="pi pi-times"
+        severity="secondary"
+        [text]="true"
+        type="button"
+        (onClick)="fecharEdicao(false)"
+      />
+      <p-button label="Salvar alterações" icon="pi pi-save" type="submit" [loading]="salvandoEdicao()" />
+    </div>
+  </form>
+</p-dialog>
+
+<p-dialog
+  [visible]="senhaVisible()"
+  (visibleChange)="fecharSenha($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '30rem', 'max-width': '96vw' }"
+  header="Senha provisória"
+>
+  <div class="stack-sm">
+    @if (senhaDe(); as usuario) {
+      <p class="text-muted text-sm">
+        Nova senha para <strong>{{ usuario.nome }}</strong>. Ela aparece apenas agora: copie e envie ao usuário.
+        As sessões dele foram encerradas e a troca será obrigatória no próximo acesso.
+      </p>
+    }
+    <div class="field">
+      <label class="field-label" for="senha-provisoria">Senha</label>
+      <input
+        pInputText
+        id="senha-provisoria"
+        class="mono"
+        [value]="senhaProvisoria()"
+        readonly
+      />
+    </div>
+    <div class="row-between">
+      <p-button label="Fechar" severity="secondary" [text]="true" (onClick)="fecharSenha(false)" />
+      <p-button label="Copiar senha" icon="pi pi-copy" (onClick)="copiarSenha()" />
+    </div>
+  </div>
+</p-dialog>

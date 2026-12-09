@@ -1,0 +1,300 @@
+.sol-erro {
+  color: var(--p-red-500);
+  font-size: 0.85rem;
+  margin: 0 0 1rem;
+}
+
+.sol-nova {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+/* Envelope nativo que desabilita de uma vez campos, arquivos e botões do formulário. */
+.sol-nova-campos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sol-nova-campos:disabled {
+  opacity: 0.65;
+}
+
+.sol-nova label {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.sol-tipo {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 32rem;
+}
+
+.sol-form-secao {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--app-border);
+}
+
+.sol-form-secao:first-of-type {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.sol-form-titulo {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.sol-form-hint {
+  margin: 0 0 0.25rem;
+  color: var(--app-text-muted);
+  font-size: 0.78rem;
+}
+
+.sol-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.sol-form-grid .field {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.sol-form-grid input,
+.sol-form-grid .p-inputtext,
+.sol-form-grid .p-inputnumber,
+.sol-form-grid .p-datepicker,
+.sol-form-grid .p-select,
+.sol-form-grid .p-autocomplete {
+  width: 100%;
+}
+
+.sol-field-full {
+  grid-column: 1 / -1;
+}
+
+.sol-sugestao {
+  display: grid;
+  gap: 1px;
+  padding: 2px 0;
+}
+
+.sol-sugestao span {
+  color: var(--app-text-muted);
+  font-size: 0.72rem;
+}
+
+.sol-sugestao-carregando {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--app-text-muted);
+  font-size: 0.8rem;
+}
+
+.sol-sugestao-carregando .pi-spinner {
+  font-size: 0.85rem;
+}
+
+@media (max-width: 720px) {
+  .sol-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sol-field-full {
+    grid-column: auto;
+  }
+}
+
+.sol-textarea {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--app-border-strong);
+  border-radius: 6px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.sol-contador {
+  align-self: flex-end;
+  color: var(--app-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sol-contador-limite {
+  color: var(--p-red-500, var(--p-red-500));
+}
+
+.sol-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sol-anexar {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.sol-arquivos-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.sol-arquivos-lista li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--app-text-muted);
+}
+
+.sol-arquivos-lista small {
+  color: var(--app-text-dim);
+}
+
+.sol-arquivos-lista button {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--app-text-dim);
+  cursor: pointer;
+}
+
+.sol-arquivos-lista button:hover {
+  background: var(--app-surface-2);
+  color: var(--p-red-500);
+}
+
+.sol-nova-acoes {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.sol-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.sol-busca {
+  flex: 1 1 auto;
+  min-width: 20rem;
+}
+
+.sol-busca input {
+  width: 100%;
+}
+
+.sol-filtros p-select {
+  width: 12rem;
+}
+
+.sol-codigo {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--app-text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.sol-linha {
+  min-height: 44px;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.sol-linha:focus-visible,
+.sol-textarea:focus-visible {
+  outline: 2px solid var(--p-primary-color, var(--p-primary-color));
+  outline-offset: -2px;
+}
+
+.sol-nao-lida {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-right: 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--p-primary-color, var(--p-primary-color));
+}
+
+.col-acao {
+  width: 2rem;
+  text-align: right;
+  color: var(--app-text-muted);
+}
+
+.sol-linha:hover {
+  background: var(--app-surface-2);
+}
+
+.sol-assunto {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 600;
+}
+
+.sol-badge {
+  color: var(--p-primary-color, var(--p-primary-color));
+  font-size: 0.5rem;
+}
+
+.sol-status {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.sol-status-aberta { color: color-mix(in srgb, var(--p-blue-500) 70%, var(--app-text)); }
+.sol-status-em_atendimento { color: color-mix(in srgb, var(--p-amber-500) 70%, var(--app-text)); }
+.sol-status-respondida { color: color-mix(in srgb, var(--p-green-500) 70%, var(--app-text)); }
+.sol-status-encerrada { color: var(--app-text-muted); }
+
+.sol-data {
+  color: var(--app-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sol-vazio {
+  color: var(--app-text-muted);
+  font-size: 0.85rem;
+  padding: 1.5rem 0;
+  text-align: center;
+}
+
+/* Evita que o ícone de ordenação caia para a linha de baixo (mesmo padrão de notas-list). */
+.sol-section .p-datatable-thead th {
+  white-space: nowrap;
+}

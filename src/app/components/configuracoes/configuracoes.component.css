@@ -1,0 +1,275 @@
+.drive-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.drive-id {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  min-width: 0;
+}
+
+.drive-icone {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--p-primary-color, #2dd4bf) 12%, transparent);
+  color: var(--p-primary-color, #2dd4bf);
+  font-size: 1.15rem;
+}
+
+.drive-titulo {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.drive-desc {
+  margin: 0.3rem 0 0;
+  max-width: 44rem;
+  color: var(--app-text-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.drive-dados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.75rem;
+  background: var(--app-surface-2);
+}
+
+.drive-dado {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.drive-dado dt {
+  color: var(--app-text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.drive-dado dd {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.drive-email {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.drive-acoes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.drive-passos {
+  margin: 0;
+  padding: 0.9rem 1rem 0.9rem 2.2rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.75rem;
+  background: var(--app-surface-2);
+  color: var(--app-text-muted);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.drive-passos li + li {
+  margin-top: 0.35rem;
+}
+
+.drive-passos strong {
+  color: var(--app-text);
+}
+
+.drive-json {
+  width: 100%;
+  font-size: 0.78rem;
+  resize: vertical;
+}
+
+.drive-origem {
+  align-self: flex-start;
+}
+
+.drive-chip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--p-green-500, #22c55e) 35%, transparent);
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--p-green-500, #22c55e) 8%, transparent);
+  font-size: 0.8rem;
+}
+
+.drive-chip .pi {
+  color: var(--p-green-700, #15803d);
+}
+
+html.dark-theme .drive-chip .pi {
+  color: var(--p-green-400, #4ade80);
+}
+
+.drive-chip-nome {
+  font-weight: 700;
+}
+
+.drive-chip-email {
+  color: var(--app-text-muted);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.drive-compartilhar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--app-border-strong);
+  border-radius: 0.75rem;
+  font-size: 0.82rem;
+}
+
+.drive-compartilhar-topo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.drive-compartilhar-rotulo {
+  color: var(--app-text-muted);
+}
+
+.drive-compartilhar-rotulo strong {
+  color: var(--app-text);
+}
+
+.drive-compartilhar-email {
+  flex: 1 1 16rem;
+  min-width: 0;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.45rem;
+  background: var(--app-surface-2);
+  color: var(--app-text);
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  cursor: text;
+}
+
+.drive-compartilhar-email:focus-visible {
+  outline: 2px solid var(--p-primary-color, #0f766e);
+  outline-offset: 1px;
+}
+
+.drive-compartilhar-hint {
+  color: var(--app-text-dim);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.drive-compartilhar-hint strong {
+  color: var(--app-text-muted);
+}
+
+.drive-resultado {
+  padding: 0.9rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--p-green-500, #22c55e) 32%, transparent);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--p-green-500, #22c55e) 7%, transparent);
+}
+
+.drive-resultado-topo {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.drive-resultado-icone {
+  margin-top: 0.15rem;
+  color: var(--p-green-700, #15803d);
+  font-size: 1rem;
+}
+
+html.dark-theme .drive-resultado-icone {
+  color: var(--p-green-400, #4ade80);
+}
+
+.drive-resultado-pasta {
+  font-weight: 700;
+}
+
+.drive-contagens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.75rem;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.drive-contagem {
+  display: grid;
+  gap: 0.05rem;
+}
+
+.drive-contagem-numero {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.drive-contagem-rotulo {
+  color: var(--app-text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.drive-resultado-nota {
+  margin: 0;
+  color: var(--app-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.drive-exemplos {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--app-text-dim);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.drive-exemplos li {
+  overflow-wrap: anywhere;
+}

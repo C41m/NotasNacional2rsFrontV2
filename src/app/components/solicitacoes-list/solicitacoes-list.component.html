@@ -1,0 +1,540 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Solicitações</h1>
+    <p class="page-subtitle">Atendimento às empresas clientes da 2RS</p>
+  </div>
+  @if (podeCriar()) {
+    <p-button
+      label="Nova solicitação"
+      icon="pi pi-plus"
+      [disabled]="enviando()"
+      (onClick)="nova()"
+    />
+  }
+</div>
+
+@if (erro()) {
+  <p class="sol-erro" role="alert">{{ erro() }}</p>
+}
+
+@if (criando()) {
+  <section class="section sol-nova">
+    <!-- Durante o envio o fieldset desabilita campos, anexos e botões do formulário. -->
+    <fieldset class="sol-nova-campos" [disabled]="enviando()">
+      <div class="sol-tipo">
+        <label for="sol-tipo">Tipo de solicitação</label>
+        <p-select
+          inputId="sol-tipo"
+          [options]="tipoOptions"
+          [ngModel]="tipoSolicitacao()"
+          (ngModelChange)="mudarTipo($event)"
+          optionLabel="label"
+          optionValue="value"
+          ariaLabel="Tipo de solicitação"
+          [style]="{ width: '100%' }"
+        />
+      </div>
+
+      @if (tipoSolicitacao() === 'duvida') {
+        <label for="sol-assunto">Assunto</label>
+        <input
+          id="sol-assunto"
+          pInputText
+          type="text"
+          [ngModel]="assunto()"
+          (ngModelChange)="assunto.set($event)"
+          name="assunto"
+          minlength="3"
+          required
+        />
+        <label for="sol-corpo">Mensagem</label>
+        <textarea
+          id="sol-corpo"
+          class="sol-textarea"
+          [ngModel]="corpo()"
+          (ngModelChange)="corpo.set($event)"
+          name="corpo"
+          rows="3"
+          [maxlength]="limiteCorpo"
+          required
+          aria-describedby="sol-corpo-contador"
+        ></textarea>
+        <small id="sol-corpo-contador" class="sol-contador" [class.sol-contador-limite]="corpo().length >= limiteCorpo">
+          {{ corpo().length }} / {{ limiteCorpo }} caracteres
+        </small>
+      } @else {
+        <div class="sol-form-secao">
+          <h2 class="sol-form-titulo">Cliente</h2>
+          <p class="sol-form-hint">
+            Selecione um cliente já emitido para preencher os dados automaticamente.
+          </p>
+          <div class="sol-form-grid">
+            <div class="field sol-field-full">
+              <label for="em-sugestao">Buscar cliente</label>
+              <p-autocomplete
+                inputId="em-sugestao"
+                [suggestions]="sugestoes()"
+                (completeMethod)="buscarTomadores($event)"
+                (onSelect)="selecionarTomador($event.value)"
+                [ngModel]="sugestaoSelecionada()"
+                (ngModelChange)="aoMudarSugestao($event)"
+                optionLabel="tomador_nome"
+                [delay]="350"
+                [minQueryLength]="0"
+                [completeOnFocus]="true"
+                [dropdown]="true"
+                [showClear]="true"
+                placeholder="Razão social ou CNPJ/CPF"
+                ariaLabel="Buscar cliente nas notas já emitidas"
+                [style]="{ width: '100%' }"
+              >
+                <ng-template #item let-sugestao>
+                  <div class="sol-sugestao">
+                    <strong>{{ sugestao.tomador_nome }}</strong>
+                    <span>{{ sugestao.tomador_documento }} · {{ sugestao.total_notas }} nota(s)</span>
+                  </div>
+                </ng-template>
+                <ng-template #empty>
+                  @if (buscandoTomadores()) {
+                    <span class="sol-sugestao-carregando">
+                      <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+                      Buscando clientes…
+                    </span>
+                  } @else {
+                    Nenhum cliente encontrado.
+                  }
+                </ng-template>
+              </p-autocomplete>
+              <small class="field-hint">Sugestões a partir das NFS-e já emitidas pela sua empresa.</small>
+            </div>
+
+            <div class="field">
+              <label for="em-tipo">Tipo de cliente</label>
+              <p-select
+                inputId="em-tipo"
+                [options]="tipoTomadorOptions"
+                [ngModel]="tipoTomador()"
+                (ngModelChange)="aoMudarTipoTomador($event)"
+                optionLabel="label"
+                optionValue="value"
+                [style]="{ width: '100%' }"
+              />
+            </div>
+
+            <div class="field">
+              <label for="em-documento">{{ tipoTomador() === 'PJ' ? 'CNPJ' : 'CPF' }} *</label>
+              <input
+                pInputText
+                id="em-documento"
+                [ngModel]="documento()"
+                (ngModelChange)="onDocumento($event)"
+                (blur)="onDocumentoBlur()"
+                [invalid]="documentoInvalido()"
+                [placeholder]="tipoTomador() === 'PJ' ? '00.000.000/0000-00' : '000.000.000-00'"
+              />
+              @if (documentoInvalido()) {
+                <small class="field-error">Documento inválido.</small>
+              }
+            </div>
+
+            <div class="field sol-field-full">
+              <label for="em-nome">Razão social / nome *</label>
+              <input
+                pInputText
+                id="em-nome"
+                [ngModel]="nomeTomador()"
+                (ngModelChange)="nomeTomador.set($event)"
+                maxlength="255"
+              />
+            </div>
+
+            <div class="field">
+              <label for="em-im">Inscrição municipal</label>
+              <input
+                pInputText
+                id="em-im"
+                [ngModel]="tomadorIm()"
+                (ngModelChange)="tomadorIm.set($event)"
+                maxlength="20"
+              />
+            </div>
+
+            <div class="field">
+              <label for="em-email">E-mail</label>
+              <input
+                pInputText
+                id="em-email"
+                type="email"
+                [ngModel]="tomadorEmail()"
+                (ngModelChange)="tomadorEmail.set($event)"
+                [invalid]="emailInvalido()"
+                maxlength="255"
+              />
+              @if (emailInvalido()) {
+                <small class="field-error">E-mail inválido.</small>
+              }
+            </div>
+
+            <div class="field">
+              <label for="em-telefone">Telefone</label>
+              <input
+                pInputText
+                id="em-telefone"
+                [ngModel]="tomadorTelefone()"
+                (ngModelChange)="onTelefone($event)"
+                [invalid]="telefoneInvalido()"
+                placeholder="(00) 00000-0000"
+              />
+              @if (telefoneInvalido()) {
+                <small class="field-error">Informe DDD + número.</small>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="sol-form-secao">
+          <h2 class="sol-form-titulo">Endereço do cliente</h2>
+          <div class="sol-form-grid">
+            <div class="field">
+              <label for="em-cep">CEP *</label>
+              <input
+                pInputText
+                id="em-cep"
+                [ngModel]="cep()"
+                (ngModelChange)="onCep($event)"
+                (blur)="buscarCep()"
+                placeholder="00000-000"
+                inputmode="numeric"
+              />
+              @if (buscandoCep()) {
+                <small class="field-hint">Buscando endereço…</small>
+              }
+              @if (cepErro()) {
+                <small class="field-error">{{ cepErro() }}</small>
+              }
+            </div>
+
+            <div class="field sol-field-wide">
+              <label for="em-logradouro">Logradouro *</label>
+              <input
+                pInputText
+                id="em-logradouro"
+                [ngModel]="logradouro()"
+                (ngModelChange)="logradouro.set($event)"
+                maxlength="255"
+              />
+            </div>
+
+            <div class="field">
+              <label for="em-numero">Número *</label>
+              <input
+                pInputText
+                id="em-numero"
+                [ngModel]="numero()"
+                (ngModelChange)="numero.set($event)"
+                maxlength="20"
+              />
+            </div>
+
+            <div class="field">
+              <label for="em-complemento">Complemento</label>
+              <input
+                pInputText
+                id="em-complemento"
+                [ngModel]="complemento()"
+                (ngModelChange)="complemento.set($event)"
+                maxlength="120"
+              />
+            </div>
+
+            <div class="field">
+              <label for="em-bairro">Bairro *</label>
+              <input
+                pInputText
+                id="em-bairro"
+                [ngModel]="bairro()"
+                (ngModelChange)="bairro.set($event)"
+                maxlength="120"
+              />
+            </div>
+
+            <div class="field sol-field-wide">
+              <label for="em-municipio">Município *</label>
+              <input
+                pInputText
+                id="em-municipio"
+                [ngModel]="municipio()"
+                (ngModelChange)="municipio.set($event)"
+                maxlength="150"
+              />
+            </div>
+
+            <div class="field">
+              <label for="em-uf">UF *</label>
+              <input
+                pInputText
+                id="em-uf"
+                [ngModel]="uf()"
+                (ngModelChange)="onUf($event)"
+                maxlength="2"
+                placeholder="SP"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="sol-form-secao">
+          <h2 class="sol-form-titulo">Serviço e valor</h2>
+          <div class="sol-form-grid">
+            <div class="field sol-field-full">
+              <label for="em-descricao">Descrição do serviço *</label>
+              <textarea
+                id="em-descricao"
+                class="sol-textarea"
+                [ngModel]="descricao()"
+                (ngModelChange)="descricao.set($event)"
+                rows="3"
+                maxlength="2000"
+                placeholder="Descreva o serviço que deve constar na nota"
+              ></textarea>
+              <small class="sol-contador">{{ descricao().length }} / 2000 caracteres</small>
+            </div>
+
+            <div class="field">
+              <label for="em-valor">Valor do serviço *</label>
+              <p-inputnumber
+                inputId="em-valor"
+                [ngModel]="valor()"
+                (ngModelChange)="valor.set($event)"
+                mode="currency"
+                currency="BRL"
+                locale="pt-BR"
+                [min]="0.01"
+                [style]="{ width: '100%' }"
+                inputStyleClass="w-full"
+              />
+            </div>
+
+            <div class="field">
+              <label for="em-competencia">Competência *</label>
+              <p-datepicker
+                inputId="em-competencia"
+                [ngModel]="competencia()"
+                (ngModelChange)="competencia.set($event)"
+                view="month"
+                selectionMode="single"
+                dateFormat="mm/yy"
+                [showIcon]="true"
+                iconDisplay="input"
+                [appendTo]="'body'"
+                placeholder="mm/aaaa"
+                inputStyleClass="w-full"
+                ariaLabel="Competência da nota"
+              />
+            </div>
+
+            <div class="field sol-field-wide">
+              <label for="em-municipio-prestacao">Município de prestação</label>
+              <input
+                pInputText
+                id="em-municipio-prestacao"
+                [ngModel]="municipioPrestacao()"
+                (ngModelChange)="municipioPrestacao.set($event)"
+                maxlength="150"
+                placeholder="Padrão: município do cliente"
+              />
+            </div>
+
+            <div class="field">
+              <label for="em-uf-prestacao">UF</label>
+              <input
+                pInputText
+                id="em-uf-prestacao"
+                [ngModel]="ufPrestacao()"
+                (ngModelChange)="onUfPrestacao($event)"
+                maxlength="2"
+                placeholder="SP"
+              />
+            </div>
+
+            <div class="field">
+              <label for="em-iss">Retenção de ISS</label>
+              <p-select
+                inputId="em-iss"
+                [options]="issOptions"
+                [ngModel]="issRetido()"
+                (ngModelChange)="issRetido.set($event)"
+                optionLabel="label"
+                optionValue="value"
+                [style]="{ width: '100%' }"
+              />
+            </div>
+
+            <div class="field sol-field-full">
+              <label for="em-observacoes">Observações</label>
+              <textarea
+                id="em-observacoes"
+                class="sol-textarea"
+                [ngModel]="observacoes()"
+                (ngModelChange)="observacoes.set($event)"
+                rows="2"
+                maxlength="2000"
+                placeholder="Informações adicionais para a equipe (opcional)"
+              ></textarea>
+            </div>
+          </div>
+        </div>
+      }
+
+      <input
+        #arquivoInput
+        class="sol-file-input"
+        type="file"
+        multiple
+        (change)="onArquivos($event)"
+        aria-label="Anexar arquivos à solicitação"
+      />
+      <div class="sol-anexar">
+        <p-button label="Anexar arquivo" icon="pi pi-paperclip" [text]="true" (onClick)="abrirArquivos()" />
+        @if (arquivos.length) {
+          <ul class="sol-arquivos-lista">
+            @for (arquivo of arquivos; track $index) {
+              <li>
+                <i class="pi pi-paperclip" aria-hidden="true"></i>
+                <span>{{ arquivo.name }}</span>
+                <small>({{ arquivo.size }} bytes)</small>
+                <button type="button" aria-label="Remover anexo" (click)="removerArquivo($index)">
+                  <i class="pi pi-times" aria-hidden="true"></i>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <div class="sol-nova-acoes">
+        <p-button
+          label="Enviar"
+          icon="pi pi-send"
+          [disabled]="!podeEnviar()"
+          [loading]="enviando()"
+          (onClick)="enviar()"
+        />
+        <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="nova()" />
+      </div>
+    </fieldset>
+  </section>
+}
+
+<section class="section sol-section">
+  <div class="sol-filtros">
+    <p-iconfield class="sol-busca">
+      <p-inputicon class="pi pi-search" />
+      <input
+        pInputText
+        type="text"
+        placeholder="Buscar por assunto..."
+        [ngModel]="busca()"
+        (ngModelChange)="busca.set($event)"
+        name="busca"
+        (keyup.enter)="aplicarFiltros()"
+      />
+    </p-iconfield>
+    @if (ehInterno()) {
+      <p-select
+        [options]="empresasOptions()"
+        [(ngModel)]="empresaFiltro"
+        name="empresaFiltro"
+        ariaLabel="Filtrar por empresa"
+        placeholder="Todas as empresas"
+      />
+    }
+    <p-select
+      [options]="tipoFiltroOptions"
+      [(ngModel)]="tipoFiltro"
+      name="tipoFiltro"
+      ariaLabel="Filtrar por tipo"
+      placeholder="Todos os tipos"
+    />
+    <p-select
+      [options]="statusOptions()"
+      [(ngModel)]="status"
+      name="status"
+      ariaLabel="Filtrar por status"
+      placeholder="Todos os status"
+    />
+    <p-button label="Filtrar" icon="pi pi-filter" (onClick)="aplicarFiltros()" />
+  </div>
+
+  <!-- A tabela fica sempre no DOM: com [lazy], destruir/recriar o p-table
+       (ex.: trocar por skeleton durante o loading) dispara onLazyLoad em loop. -->
+  <div class="table-wrap">
+        <!-- [lazy] porque a paginação/ordenação é do servidor: cada página
+             ou clique em coluna dispara uma requisição nova.
+             lazyLoadOnInit=false e sem bindings de sortField/sortOrder: o PrimeNG
+             emite no init/sincronização com sortOrder=1 (padrão) antes do nosso -1,
+             carregando a lista ascendente e reordenando depois. A ordem inicial é
+             a de ngOnInit (desc); cliques nas colunas atualizam via onLazyLoad. -->
+        <p-table
+          [value]="items()"
+          dataKey="public_id"
+          [lazy]="true"
+          [lazyLoadOnInit]="false"
+          (onLazyLoad)="onLazyLoad($event)"
+          [paginator]="true"
+          [rows]="rows()"
+          [first]="first()"
+          [totalRecords]="total()"
+          [loading]="loading()"
+          [rowsPerPageOptions]="[10, 20, 50, 100]"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first}–{last} de {totalRecords}"
+          [rowHover]="true"
+          [tableStyle]="{ 'min-width': '60rem' }"
+        >
+          <ng-template #header>
+            <tr>
+              <th pSortableColumn="public_id" style="width: 7rem">Código <p-sorticon field="public_id" /></th>
+              <th pSortableColumn="tipo" style="width: 9rem">Tipo <p-sorticon field="tipo" /></th>
+              <th pSortableColumn="assunto">Assunto <p-sorticon field="assunto" /></th>
+              @if (!podeCriar()) {
+                <th pSortableColumn="empresa_nome" style="width: 15rem">Empresa <p-sorticon field="empresa_nome" /></th>
+              }
+              <th pSortableColumn="status" style="width: 9rem">Status <p-sorticon field="status" /></th>
+              <th pSortableColumn="ultima_mensagem_em" style="width: 11rem">Última mensagem <p-sorticon field="ultima_mensagem_em" /></th>
+              <th class="col-acao" style="width: 3rem"></th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-item>
+            <tr class="sol-linha" (click)="abrir(item.public_id)">
+              <td class="sol-codigo" title="{{ item.public_id }}">{{ item.public_id.slice(0, 8) }}</td>
+              <td>
+                <p-tag
+                  [value]="tipoLabel(item.tipo)"
+                  [severity]="item.tipo === 'emissao_nfse' ? 'info' : 'secondary'"
+                />
+              </td>
+              <td class="sol-assunto">
+                @if (item.nao_lidas) {
+                  <span class="sol-nao-lida" title="Resposta ainda não lida">
+                    <i class="pi pi-circle-fill sol-badge" aria-hidden="true"></i> Não lida
+                  </span>
+                }
+                {{ item.assunto }}
+              </td>
+              @if (!podeCriar()) {
+                <td>{{ item.empresa_nome || '—' }}</td>
+              }
+              <td class="sol-status sol-status-{{ item.status }}">{{ statusLabel(item.status) }}</td>
+              <td class="sol-data">{{ formatDateTime(item.ultima_mensagem_em || item.created_at) }}</td>
+              <td class="col-acao"><i class="pi pi-chevron-right" aria-hidden="true"></i></td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td [attr.colspan]="podeCriar() ? 6 : 7" class="sol-vazio">Nenhuma solicitação encontrada.</td>
+            </tr>
+          </ng-template>
+        </p-table>
+  </div>
+</section>

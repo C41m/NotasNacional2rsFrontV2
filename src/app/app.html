@@ -1,34 +1,56 @@
 <!-- Toast global + diálogo de confirmação (uma instância para o app inteiro) -->
 <p-toast position="top-right" />
-<p-confirm-dialog [style]="{ width: '26rem' }" />
+<p-confirm-dialog appConfirmDialogAria header="Confirmação" [style]="{ width: '26rem' }" />
 
-<div class="shell">
-  <!-- Sidebar fixa (desktop) -->
-  <aside class="shell-sidebar">
-    <app-sidebar />
-  </aside>
+<div class="shell" [class.auth-mode]="authPage()">
+  @if (!authPage()) {
+    <!-- Sidebar fixa (desktop) -->
+    <aside class="shell-sidebar">
+      <app-sidebar />
+    </aside>
+  }
 
   <div class="shell-main">
+    @if (!authPage()) {
     <!-- Topbar -->
     <header class="topbar">
       <div class="topbar-brand">
-        <p-button
-          icon="pi pi-bars"
-          [text]="true"
-          [rounded]="true"
-          severity="secondary"
-          styleClass="menu-toggle"
-          ariaLabel="Abrir menu"
-          (onClick)="ui.toggleSidebar()"
-        />
+        @if (!authPage()) {
+          <p-button
+            icon="pi pi-bars"
+            [text]="true"
+            [rounded]="true"
+            severity="secondary"
+            styleClass="menu-toggle"
+            ariaLabel="Abrir menu"
+            (onClick)="ui.toggleSidebar()"
+          />
+        }
         <div class="topbar-breadcrumb">
           @if (breadcrumbVisible()) {
             <span class="text-primary">{{ pageTitle() }}</span>
           }
         </div>
+        @if (auth.currentUser(); as usuario) {
+          <span class="topbar-user" [pTooltip]="usuario.email ?? usuario.cnpj ?? ''">
+            {{ usuario.nome }}
+          </span>
+        }
       </div>
 
       <div class="topbar-actions">
+        @if (auth.currentUser()) {
+          <p-button
+            icon="pi pi-sign-out"
+            [text]="true"
+            [rounded]="true"
+            severity="secondary"
+            pTooltip="Sair"
+            tooltipPosition="bottom"
+            ariaLabel="Sair"
+            (onClick)="logout()"
+          />
+        }
         <p-button
           [icon]="ui.darkMode() ? 'pi pi-moon' : 'pi pi-sun'"
           [text]="true"
@@ -41,15 +63,17 @@
         />
       </div>
     </header>
+    }
 
-    <main class="shell-content">
-      <div class="shell-page">
+    <main class="shell-content" [class.auth-content]="authPage()">
+      <div class="shell-page" [class.auth-page]="authPage()">
         <router-outlet />
       </div>
     </main>
   </div>
 </div>
 
+@if (!authPage()) {
 <!-- Sidebar mobile (overlay) -->
 <p-drawer
   position="left"
@@ -65,3 +89,4 @@
     <app-sidebar (navigate)="ui.closeSidebar()" />
   </ng-template>
 </p-drawer>
+}

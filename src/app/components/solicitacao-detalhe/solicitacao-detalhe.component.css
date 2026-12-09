@@ -1,0 +1,319 @@
+.detalhe-container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.det-erro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--p-red-700);
+  border-radius: 0.5rem;
+  color: var(--p-red-700);
+  font-size: 0.85rem;
+}
+
+/* Título e status andam juntos: o badge deixa de flutuar na outra ponta. */
+.det-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.det-title-row .page-title {
+  margin: 0;
+}
+
+.det-vazio {
+  color: var(--app-text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+  padding: 1.5rem 0;
+}
+
+.det-status {
+  align-self: center;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: 1px solid var(--app-border);
+}
+
+.det-status-aberta { color: color-mix(in srgb, var(--p-blue-500) 70%, var(--app-text)); }
+.det-status-em_atendimento { color: color-mix(in srgb, var(--p-amber-500) 70%, var(--app-text)); }
+.det-status-respondida { color: color-mix(in srgb, var(--p-green-500) 70%, var(--app-text)); }
+.det-status-encerrada { color: var(--app-text-muted); }
+
+.det-anexo,
+.det-textarea:focus-visible,
+.det-file:focus-visible {
+  transition: background 150ms ease;
+}
+
+.det-textarea:focus-visible,
+.det-file:focus-visible,
+.det-anexo:focus-visible {
+  outline: 2px solid var(--p-primary-color, var(--p-primary-color));
+  outline-offset: 2px;
+}
+
+.det-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 1.5rem;
+  font-size: 0.85rem;
+}
+
+.det-fato {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.det-fato-rotulo {
+  color: var(--app-text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.det-fato-valor {
+  color: var(--app-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.det-fato-data {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.det-emissao-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.det-emissao-topo .det-titulo {
+  margin: 0;
+}
+
+.det-emissao-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 1.5rem;
+  font-size: 0.85rem;
+}
+
+.det-emissao-full {
+  grid-column: 1 / -1;
+}
+
+.det-emissao-texto {
+  font-weight: 500;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.det-ajuda {
+  margin: 0;
+  color: var(--app-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.det-ajuda-arquivo {
+  color: var(--p-amber-700);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.det-ajuda-ok {
+  color: var(--p-green-700);
+}
+
+@media (max-width: 640px) {
+  .det-meta,
+  .det-emissao-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .det-emissao-full {
+    grid-column: auto;
+  }
+}
+
+.det-acoes {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+
+.det-titulo {
+  margin: 0 0 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.det-mensagem {
+  border-bottom: 1px solid var(--app-border);
+  padding: 0.85rem 0;
+}
+
+.det-mensagem:last-child {
+  border-bottom: 0;
+}
+
+.det-mensagem header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.8rem;
+}
+
+.det-mensagem time {
+  color: var(--app-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.det-corpo {
+  white-space: pre-wrap;
+  margin: 0.5rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.det-anexos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.det-anexo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  min-width: 0;
+  background: var(--app-surface-2);
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+  color: var(--app-text);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.det-anexo-nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.det-anexo small {
+  flex-shrink: 0;
+  color: var(--app-text-muted);
+}
+
+.det-responder {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+
+.det-textarea {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--app-border-strong);
+  border-radius: 6px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.det-skeleton {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.det-contador {
+  align-self: flex-end;
+  color: var(--app-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.det-contador-limite {
+  color: var(--p-red-500, var(--p-red-500));
+}
+
+.det-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.det-anexar {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.det-arquivos-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.det-arquivos-lista li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--app-text-muted);
+}
+
+.det-arquivos-lista small {
+  color: var(--app-text-dim);
+}
+
+.det-arquivos-lista button {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--app-text-dim);
+  cursor: pointer;
+}
+
+.det-arquivos-lista button:hover {
+  background: var(--app-surface-2);
+  color: var(--p-red-500);
+}
+
+.det-botoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}

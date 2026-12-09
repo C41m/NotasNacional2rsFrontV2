@@ -2,9 +2,13 @@
   <div>
     <h1 class="page-title">Acompanhamento de Download</h1>
     <p class="page-subtitle">
-      Progresso em tempo real
-      @if (lastUpdated()) {
-        <span class="text-muted"> · atualizado às {{ lastUpdated() | date:'HH:mm:ss' }}</span>
+      @if (isTerminal() && lastUpdated()) {
+        Finalizado às {{ lastUpdated() | date:'HH:mm' }}
+      } @else {
+        Progresso em tempo real
+        @if (lastUpdated()) {
+          <span class="text-muted"> · atualizado às {{ lastUpdated() | date:'HH:mm:ss' }}</span>
+        }
       }
     </p>
     <div class="batch-context" aria-label="Contexto do lote">
@@ -70,30 +74,58 @@
     </div>
   }
 
-  <!-- Resumo compacto do lote -->
-  <div class="stats-strip" aria-label="Resumo do lote">
-    <span class="stats-strip-item"><span class="stats-strip-value">{{ s.done }}/{{ s.total }}</span> <span class="stats-strip-label">empresas</span></span>
-    <span class="stats-strip-sep" aria-hidden="true">·</span>
-    <span class="stats-strip-item"><span class="stats-strip-value">{{ totalNotas() }}</span> <span class="stats-strip-label">notas baixadas</span></span>
-    <span class="stats-strip-sep" aria-hidden="true">·</span>
-    <span class="stats-strip-item"><span class="stats-strip-value">{{ totalSalvas() }}</span> <span class="stats-strip-label">salvas no banco</span></span>
-    <span class="stats-strip-sep" aria-hidden="true">·</span>
-    <span class="stats-strip-item"><span class="stats-strip-value" [class.text-danger]="totalErro() > 0" [class.text-muted]="totalErro() === 0">{{ totalErro() }}</span> <span class="stats-strip-label">erros</span></span>
-  </div>
+  <!-- Resumo ao vivo: só faz sentido enquanto o lote roda. -->
+  @if (!isTerminal()) {
+    <div class="stats-strip" aria-label="Resumo do lote">
+      <span class="stats-strip-item"><span class="stats-strip-value">{{ s.done }}/{{ s.total }}</span> <span class="stats-strip-label">empresas</span></span>
+      <span class="stats-strip-sep" aria-hidden="true">·</span>
+      <span class="stats-strip-item"><span class="stats-strip-value">{{ totalNotas() }}</span> <span class="stats-strip-label">notas baixadas</span></span>
+      @if (totalEventos() > 0) {
+        <span class="stats-strip-sep" aria-hidden="true">·</span>
+        <span class="stats-strip-item"><span class="stats-strip-value">{{ totalEventos() }}</span> <span class="stats-strip-label">{{ totalEventos() === 1 ? 'evento' : 'eventos' }} de cancelamento</span></span>
+      }
+      <span class="stats-strip-sep" aria-hidden="true">·</span>
+      <span class="stats-strip-item"><span class="stats-strip-value">{{ totalNovas() }}</span> <span class="stats-strip-label">novas no banco</span></span>
+      @if (totalJaSalvas() > 0) {
+        <span class="stats-strip-sep" aria-hidden="true">·</span>
+        <span class="stats-strip-item"><span class="stats-strip-value">{{ totalJaSalvas() }}</span> <span class="stats-strip-label">já salvas</span></span>
+      }
+      <span class="stats-strip-sep" aria-hidden="true">·</span>
+      <span class="stats-strip-item"><span class="stats-strip-value" [class.text-danger]="totalErro() > 0" [class.text-muted]="totalErro() === 0">{{ totalErro() }}</span> <span class="stats-strip-label">erros</span></span>
+    </div>
+  }
 
-  <!-- Estado final: sucesso -->
+  <!-- Estado final: um veredito, não a repetição dos mesmos números. -->
   @if (state() === 'success') {
-    <div class="callout callout-success" style="align-items: center">
-      <i class="pi pi-check-circle"></i>
+    <div
+      class="callout"
+      [class.callout-success]="veredito().tom === 'success'"
+      [class.callout-warn]="veredito().tom === 'warn'"
+      style="align-items: center"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      <i
+        class="pi"
+        [class.pi-check-circle]="veredito().tom === 'success'"
+        [class.pi-exclamation-triangle]="veredito().tom === 'warn'"
+        aria-hidden="true"
+      ></i>
       <div>
-        <strong>Download concluído!</strong>
-        <span>{{ successSummary() }}</span>
+        <strong>{{ veredito().titulo }}</strong>
+        <span>{{ veredito().detalhe }}</span>
       </div>
     </div>
 
     <!-- Auditoria do lote (colapsável) -->
-    <details class="section audit-details" style="margin-top: 1.5rem">
-      <summary>Auditoria do lote</summary>
+    <details
+      class="section audit-details"
+      style="margin-top: 1.5rem"
+      [open]="auditoriaAberta()"
+      (toggle)="onAuditToggle($event)"
+    >
+      <summary>Auditoria do lote <span class="audit-resumo">{{ resumoAuditoria() }}</span></summary>
       <div class="table-wrap audit-table-wrap">
         <table class="audit-table">
           <thead>
@@ -109,7 +141,7 @@
               <td>Geral</td>
               <td style="text-align: center">{{ totalNotas() }}</td>
               <td style="text-align: right">R$ {{ totalValorIss() | number:'1.2-2' }}</td>
-              <td>{{ totalSalvas() }} salvas • {{ totalSucesso() }} sucesso(s) • {{ totalErro() }} erro(s)</td>
+              <td>{{ totalNovas() }} {{ totalNovas() === 1 ? 'nova' : 'novas' }} • {{ totalJaSalvas() }} já {{ totalJaSalvas() === 1 ? 'salva' : 'salvas' }} • {{ totalEventos() }} {{ totalEventos() === 1 ? 'evento' : 'eventos' }} • {{ totalSucesso() }} {{ totalSucesso() === 1 ? 'sucesso' : 'sucessos' }} • {{ totalErro() }} {{ totalErro() === 1 ? 'erro' : 'erros' }}</td>
             </tr>
             <tr>
               <td>Prestados</td>
@@ -123,24 +155,28 @@
               <td style="text-align: right" [class.text-muted]="totalValorTomado() === 0">R$ {{ totalValorTomado() | number:'1.2-2' }}</td>
               <td>—</td>
             </tr>
-            <tr>
-              <td>Cancelados</td>
-              <td style="text-align: center" [class.text-muted]="totalNotasCanceladas() === 0">{{ totalNotasCanceladas() }}</td>
-              <td style="text-align: right" [class.text-muted]="totalValorCancelado() === 0">R$ {{ totalValorCancelado() | number:'1.2-2' }}</td>
-              <td>—</td>
-            </tr>
-            <tr>
-              <td>Outros</td>
-              <td style="text-align: center" [class.text-muted]="totalNotasOutros() === 0">{{ totalNotasOutros() }}</td>
-              <td style="text-align: right" [class.text-muted]="totalValorOutros() === 0">R$ {{ totalValorOutros() | number:'1.2-2' }}</td>
-              <td>—</td>
-            </tr>
+            @if (totalNotasCanceladas() > 0) {
+              <tr>
+                <td>Eventos de cancelamento</td>
+                <td style="text-align: center">{{ totalNotasCanceladas() }}</td>
+                <td style="text-align: right">R$ {{ totalValorCancelado() | number:'1.2-2' }}</td>
+                <td>não entram no total de notas</td>
+              </tr>
+            }
+            @if (totalNotasOutros() > 0) {
+              <tr>
+                <td>Outros</td>
+                <td style="text-align: center">{{ totalNotasOutros() }}</td>
+                <td style="text-align: right">R$ {{ totalValorOutros() | number:'1.2-2' }}</td>
+                <td>—</td>
+              </tr>
+            }
           </tbody>
         </table>
       </div>
       <small class="text-muted" style="display: block; margin-top: 0.5rem">
         O detalhado por nota fiscal (chave, competência, prestador, tomador, valores) está no arquivo
-        <strong>RELATORIO_AUDITORIA.PDF</strong> dentro do ZIP baixado. Se <strong>Notas Salvas</strong> for 0, os XMLs permanecem apenas no ZIP.
+        <strong>RELATORIO_AUDITORIA.PDF</strong> dentro do ZIP baixado. Se nenhuma nota for importada, os XMLs permanecem apenas no ZIP.
       </small>
     </details>
   }
@@ -177,23 +213,25 @@
 
   <!-- Progresso por empresa -->
   <div class="section">
-    <div class="section-title">Progresso por Empresa</div>
+    <h2 class="section-title">Progresso por Empresa</h2>
 
     <div class="table-wrap">
       <p-table
         [value]="rows()"
         dataKey="id"
-        [tableStyle]="{ 'min-width': '56rem' }"
+        [tableStyle]="tabelaStyle()"
       >
         <ng-template #header>
           <tr>
-            <th style="width: 18rem">Empresa</th>
-            <th style="width: 12rem; text-align: center">CNPJ</th>
-            <th style="width: 8rem; text-align: center">Notas</th>
-            <th style="width: 8rem; text-align: center">Salvas</th>
-            <th style="width: 14rem; text-align: center">Progresso</th>
-            <th style="width: 11rem; text-align: center">Status</th>
-            <th style="width: 16rem; text-align: left">Detalhe</th>
+            <th style="width: 16rem">Empresa</th>
+            <th style="width: 10.5rem; text-align: center">CNPJ</th>
+            <th style="width: 5.5rem; text-align: center" title="Notas retornadas pela ADN">Baixadas</th>
+            <th style="width: 5.5rem; text-align: center" title="Inseridas no banco nesta execução">Novas</th>
+            @if (!isTerminal()) {
+              <th style="width: 10rem; text-align: center">Progresso</th>
+            }
+            <th style="width: 7.5rem; text-align: center">Status</th>
+            <th style="width: 13rem; text-align: left">Detalhe</th>
           </tr>
         </ng-template>
 
@@ -207,25 +245,27 @@
               <span class="table-code">{{ row.notasDone }}</span>
             </td>
             <td style="text-align: center">
-              <span class="table-code" [class.text-muted]="row.notasSalvas === 0">{{ row.notasSalvas }}</span>
+              <span class="table-code" [class.text-muted]="row.novas === 0">{{ row.novas }}</span>
             </td>
-            <td style="text-align: center">
-              <div class="progress-cell">
-                <div class="meter progress-meter" aria-hidden="true">
-                  <div class="meter-track">
-                    <div
-                      class="meter-fill"
-                      [class.done]="rowProgress(row) === 100"
-                      [style.width.%]="rowProgress(row)"
-                    ></div>
+            @if (!isTerminal()) {
+              <td style="text-align: center">
+                <div class="progress-cell">
+                  <div class="meter progress-meter" aria-hidden="true">
+                    <div class="meter-track">
+                      <div
+                        class="meter-fill"
+                        [class.done]="rowProgress(row) === 100"
+                        [style.width.%]="rowProgress(row)"
+                      ></div>
+                    </div>
+                    <span class="meter-value">{{ rowProgress(row) }}%</span>
                   </div>
-                  <span class="meter-value">{{ rowProgress(row) }}%</span>
+                  @if (row.carregandoNotas || (row.state !== 'success' && row.state !== 'failed' && row.state !== 'cancelled')) {
+                    <i class="pi pi-spin pi-spinner text-muted" aria-label="Processando"></i>
+                  }
                 </div>
-                @if (row.carregandoNotas || (row.state !== 'success' && row.state !== 'failed' && row.state !== 'cancelled')) {
-                  <i class="pi pi-spin pi-spinner text-muted" aria-label="Processando"></i>
-                }
-              </div>
-            </td>
+              </td>
+            }
             <td style="text-align: center">
               <p-tag
                 [value]="stateLabel(row.state)"
@@ -235,7 +275,7 @@
             </td>
             <td style="text-align: left">
               @if (row.mensagem) {
-                <span class="text-muted text-sm">{{ row.mensagem }}</span>
+                <span class="text-muted text-sm">{{ row.mensagem }}@if (row.eventos) { · {{ row.eventos }} {{ row.eventos === 1 ? 'evento' : 'eventos' }} }</span>
               } @else {
                 <span class="text-muted text-sm">—</span>
               }
@@ -245,7 +285,7 @@
 
         <ng-template #emptymessage>
           <tr>
-            <td colspan="7">
+            <td [attr.colspan]="isTerminal() ? 6 : 7">
               <div class="empty-state">
                 <i class="pi pi-inbox"></i>
                 <h3>Nenhuma empresa no lote</h3>
@@ -285,15 +325,14 @@
           label="Baixar ZIP"
           icon="pi pi-download"
           size="small"
-          class="push-right"
           (onClick)="downloadFile()"
         />
         <p-button
           label="Baixar XLSX Relatório"
           icon="pi pi-file-excel"
           size="small"
-          severity="success"
-          class="push-right"
+          severity="secondary"
+          [outlined]="true"
           (onClick)="downloadRelatorioXlsx()"
           pTooltip="Planilha com 2 abas: RESUMO (totais por empresa/tipo) e DETALHAMENTO (todas as notas)"
           tooltipPosition="top"

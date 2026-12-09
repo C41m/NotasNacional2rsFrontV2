@@ -155,92 +155,338 @@
 
   <!-- Dois heróis simétricos (Prestados / Tomadas) com Δ vs período anterior equivalente,
        mais 5 indicadores secundários em escala menor, em grade própria (hierarquia: atenção no R$ pair). -->
-  <div class="stats-strip stats-strip-hero" aria-label="Indicadores da empresa no período">
-  <div class="heroes-row">
-    @if (role() !== 'tomado') {
-      <span class="hero-cell">
-        <span class="hero-label role-prest">Prestadas</span>
-        <span class="hero-value">R$ {{ d.valor_prestado | number:'1.2-2' }}</span>
-        <span class="hero-sub" pTooltip="Variação vs período anterior equivalente" tooltipPosition="bottom">{{ d.notas_prestadas | number:'1.0-0' }} notas no período ·
-          <i [class]="variacaoIconClass(variacaoPrestado())" aria-hidden="true"></i>
-          <span [class]="variacaoClass(variacaoPrestado())">{{ fmtVariacao(variacaoPrestado()) }}</span> vs ant.
-        </span>
-      </span>
-    }
-    @if (role() !== 'prestado') {
-      @if (role() === null) {
-        <span class="hero-sep" aria-hidden="true"></span>
-      }
-      <span class="hero-cell">
-        <span class="hero-label role-tom">Tomadas</span>
-        <span class="hero-value">R$ {{ d.valor_tomado | number:'1.2-2' }}</span>
-        <span class="hero-sub" pTooltip="Variação vs período anterior equivalente" tooltipPosition="bottom">{{ d.notas_tomadas | number:'1.0-0' }} notas no período ·
-          <i [class]="variacaoIconClass(variacaoTomado())" aria-hidden="true"></i>
-          <span [class]="variacaoClass(variacaoTomado())">{{ fmtVariacao(variacaoTomado()) }}</span> vs ant.
-        </span>
-      </span>
-    }
+  <section class="section analise-kpis-section" aria-label="Indicadores da empresa no período">
+  <div class="section-title">
+    <h2 class="section-heading">Notas do período</h2>
+    <span class="text-dim text-sm">Prestadas, tomadas e retenções</span>
   </div>
-  <div class="minis-row">
-    <span class="strip-item-stack hero-mini" pTooltip="Soma de todos os tipos no período" tooltipPosition="bottom">
-      <span class="hero-mini-label">Notas no período</span>
-      <span class="stats-strip-value hero-mini-value">{{ d.total_notas | number:'1.0-0' }}</span>
-      <span class="strip-sub">prestadas + tomadas</span>
-    </span>
-    <span class="strip-item-stack hero-mini" pTooltip="Ticket médio: faturamento ÷ nº de notas" tooltipPosition="bottom">
-      <span class="hero-mini-label">Ticket médio</span>
-      <span class="stats-strip-value hero-mini-value">R$ {{ d.ticket_medio | number:'1.2-2' }}</span>
-      <span class="strip-sub">{{ ticketBreakdown() }}</span>
-    </span>
-    <span class="strip-item-stack hero-mini" pTooltip="INSS + IRRF retidos no período" tooltipPosition="bottom">
-      <span class="hero-mini-label">Retido (INSS+IRRF)</span>
-      <span class="stats-strip-value hero-mini-value">R$ {{ retidoCpIrrf() | number:'1.2-2' }}</span>
-      <span class="strip-sub">{{ pctRetido() != null ? fmtPctPontos(pctRetido()) + ' do total' : '—' }} · base: prestadas + tomadas</span>
-    </span>
-    <span class="strip-item-stack hero-mini" pTooltip="ISS sobre notas com retenção pelo tomador (tpRetISSQN = 2)" tooltipPosition="bottom">
-      <span class="hero-mini-label">ISS retido</span>
-      <span class="stats-strip-value hero-mini-value">R$ {{ d.valor_iss_retido | number:'1.2-2' }}</span>
-      <span class="strip-sub">{{ d.notas_iss_retido | number:'1.0-0' }} notas retidas pelo tomador</span>
-    </span>
-    <span class="strip-item-stack hero-mini" pTooltip="Atividade que mais concentra faturamento (cTribNac)" tooltipPosition="bottom">
-      <span class="hero-mini-label">Atividade dominante</span>
-      <span class="stats-strip-value hero-mini-value">{{ fmtPctPontos(d.atividade_dominante_pct, 0) }}</span>
-      <span class="strip-sub strip-sub-wide">{{ d.atividade_dominante || 'sem mix' }}</span>
-    </span>
-  </div>
-</div>
 
-  <div class="charts-section">
-    <div class="chart-card chart-span-12">
+  <div class="analise-kpis" aria-label="Indicadores da empresa no período">
+    <div class="analise-kpis-heroes">
+      @if (role() !== 'tomado') {
+        <article class="fiscal-kpi analise-kpi analise-kpi--hero analise-kpi--prest">
+          <span class="fiscal-kpi-label">Prestadas</span>
+          <span class="fiscal-kpi-valor">
+            <span class="fiscal-kpi-moeda">R$</span>{{ d.valor_prestado | number:'1.2-2' }}
+          </span>
+          <span class="fiscal-kpi-contexto" pTooltip="Variação vs período anterior equivalente" tooltipPosition="bottom">
+            {{ d.notas_prestadas | number:'1.0-0' }} notas
+            @if (variacaoPrestado() !== null) {
+              ·
+              <i [class]="variacaoIconClass(variacaoPrestado())" aria-hidden="true"></i>
+              <span [class]="variacaoClass(variacaoPrestado())">{{ fmtVariacao(variacaoPrestado()) }}</span>
+              vs ant.
+            }
+          </span>
+        </article>
+      }
+      @if (role() !== 'prestado') {
+        <article class="fiscal-kpi analise-kpi analise-kpi--hero analise-kpi--tom">
+          <span class="fiscal-kpi-label">Tomadas</span>
+          <span class="fiscal-kpi-valor">
+            <span class="fiscal-kpi-moeda">R$</span>{{ d.valor_tomado | number:'1.2-2' }}
+          </span>
+          <span class="fiscal-kpi-contexto" pTooltip="Variação vs período anterior equivalente" tooltipPosition="bottom">
+            {{ d.notas_tomadas | number:'1.0-0' }} notas
+            @if (variacaoTomado() !== null) {
+              ·
+              <i [class]="variacaoIconClass(variacaoTomado())" aria-hidden="true"></i>
+              <span [class]="variacaoClass(variacaoTomado())">{{ fmtVariacao(variacaoTomado()) }}</span>
+              vs ant.
+            }
+          </span>
+        </article>
+      }
+    </div>
+
+    <div class="analise-kpis-minis">
+      <article class="fiscal-kpi analise-kpi analise-kpi--mini" pTooltip="Soma de todos os tipos no período" tooltipPosition="bottom">
+        <span class="fiscal-kpi-label">Notas no período</span>
+        <span class="fiscal-kpi-valor">{{ d.total_notas | number:'1.0-0' }}</span>
+        <span class="fiscal-kpi-contexto">prestadas + tomadas</span>
+      </article>
+
+      <article class="fiscal-kpi analise-kpi analise-kpi--mini" pTooltip="Ticket médio: faturamento ÷ nº de notas" tooltipPosition="bottom">
+        <span class="fiscal-kpi-label">Ticket médio</span>
+        <span class="fiscal-kpi-valor">
+          <span class="fiscal-kpi-moeda">R$</span>{{ d.ticket_medio | number:'1.2-2' }}
+        </span>
+        <span class="fiscal-kpi-contexto">{{ ticketBreakdown() }}</span>
+      </article>
+
+      <article class="fiscal-kpi analise-kpi analise-kpi--mini" pTooltip="INSS + IRRF retidos no período" tooltipPosition="bottom">
+        <span class="fiscal-kpi-label">Retido (INSS+IRRF)</span>
+        <span class="fiscal-kpi-valor">
+          <span class="fiscal-kpi-moeda">R$</span>{{ retidoCpIrrf() | number:'1.2-2' }}
+        </span>
+        <span class="fiscal-kpi-contexto">
+          {{ pctRetido() != null ? fmtPctPontos(pctRetido()) + ' do total' : 'sem retenção' }}
+        </span>
+      </article>
+
+      <article class="fiscal-kpi analise-kpi analise-kpi--mini" pTooltip="ISS sobre notas com retenção pelo tomador (tpRetISSQN = 2)" tooltipPosition="bottom">
+        <span class="fiscal-kpi-label">ISS retido</span>
+        <span class="fiscal-kpi-valor">
+          <span class="fiscal-kpi-moeda">R$</span>{{ d.valor_iss_retido | number:'1.2-2' }}
+        </span>
+        <span class="fiscal-kpi-contexto">{{ d.notas_iss_retido | number:'1.0-0' }} notas retidas</span>
+      </article>
+
+      <article class="fiscal-kpi analise-kpi analise-kpi--mini" pTooltip="Atividade que mais concentra faturamento (cTribNac)" tooltipPosition="bottom">
+        <span class="fiscal-kpi-label">Atividade dominante</span>
+        <span class="fiscal-kpi-valor">{{ fmtPctPontos(d.atividade_dominante_pct, 0) }}</span>
+        <span class="fiscal-kpi-contexto">{{ d.atividade_dominante || 'sem mix' }}</span>
+      </article>
+    </div>
+  </div>
+
+
+  <div class="chart-card analise-chart">
       <div class="chart-card-head">
         <h2>Evolução de valores por competência</h2>
-        <!-- Toggle do gráfico (Mês selecionado / Últimos 12 meses): janela própria, não refaz a tela -->
-        <div class="chart-card-head-right">
-          <span>Prestados × tomados (R$)</span>
-          <div class="segmented" role="group" aria-label="Janela do gráfico">
-            <button type="button" [attr.aria-pressed]="chartPreset() === 'atual'" [class.active]="chartPreset() === 'atual'" (click)="chartPreset.set('atual')">Mês selecionado</button>
-            <button type="button" [attr.aria-pressed]="chartPreset() === 'doze'" [class.active]="chartPreset() === 'doze'" (click)="chartPreset.set('doze')">Últimos 12 meses</button>
+          <!-- Toggle do gráfico (Mês selecionado / Últimos 12 meses): janela própria, não refaz a tela -->
+          <div class="chart-card-head-right">
+            <span>Prestados × tomados (R$)</span>
+            <div class="segmented" role="group" aria-label="Janela do gráfico">
+              <button type="button" [attr.aria-pressed]="chartPreset() === 'atual'" [class.active]="chartPreset() === 'atual'" (click)="chartPreset.set('atual')">Mês selecionado</button>
+              <button type="button" [attr.aria-pressed]="chartPreset() === 'doze'" [class.active]="chartPreset() === 'doze'" (click)="chartPreset.set('doze')">Últimos 12 meses</button>
+            </div>
           </div>
         </div>
-      </div>
-      @if (chartSerieVisivel().length === 0) {
-        <p class="text-muted text-sm">Sem notas no período para plotar.</p>
-      } @else {
-        <div class="chart-canvas-wrap chart-canvas-280">
-          <p-chart type="bar" [data]="evolucaoChart()" [options]="evolucaoOptions" height="280px" ariaLabel="Evolução de valores prestados e tomados por competência" />
+        @if (chartSerieVisivel().length === 0) {
+          <p class="text-muted text-sm">Sem notas no período para plotar.</p>
+        } @else {
+          <div class="chart-canvas-wrap chart-canvas-280">
+            <p-chart type="bar" [data]="evolucaoChart()" [options]="evolucaoOptions" height="280px" ariaLabel="Evolução de valores prestados e tomados por competência" />
+          </div>
+          <table class="sr-only">
+            <caption>Evolução de valores prestados e tomados por competência (tabela para leitores de tela)</caption>
+            <thead><tr><th scope="col">Competência</th><th scope="col">Prestados (R$)</th><th scope="col">Tomados (R$)</th></tr></thead>
+            <tbody>
+              @for (s of chartSerieVisivel(); track s.competencia) {
+                <tr><th scope="row">{{ s.competencia?.slice(5, 7) }}/{{ s.competencia?.slice(0, 4) }}</th><td>{{ s.valor_prestado | number:'1.2-2' }}</td><td>{{ s.valor_tomado | number:'1.2-2' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        }
+  </div>
+  </section>
+
+  
+
+  <!-- PGDAS x NFS-e: cruzamento fiscal do Simples Nacional -->
+  <section class="section fiscal-section" aria-labelledby="fiscal-titulo">
+    <div class="section-title">
+      <h2 class="section-heading" id="fiscal-titulo">Simples Nacional — PGDAS × NFS-e</h2>
+      <span class="text-dim text-sm">Declarado no PGDAS comparado ao emitido em nota</span>
+    </div>
+
+    @if (fiscalLoading() && !fiscal()) {
+      <p-skeleton width="100%" height="7rem" />
+    } @else if (!fiscal() || fiscal()!.resumo.competencias === 0) {
+      <div class="callout callout-info">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <div>
+          <strong>Sem PGDAS ou NFS-e nesta janela.</strong>
+          Sincronize o cofre de documentos ou ajuste as competências para cruzar os dados.
         </div>
-        <table class="sr-only">
-          <caption>Evolução de valores prestados e tomados por competência (tabela para leitores de tela)</caption>
-          <thead><tr><th scope="col">Competência</th><th scope="col">Prestados (R$)</th><th scope="col">Tomados (R$)</th></tr></thead>
+      </div>
+    } @else if (fiscal(); as f) {
+      <div class="fiscal-kpis">
+        <article class="fiscal-kpi fiscal-kpi--declarado">
+          <span class="fiscal-kpi-label">Receita declarada</span>
+          <span class="fiscal-kpi-valor">
+            <span class="fiscal-kpi-moeda">R$</span>{{ f.resumo.receita_declarada | number:'1.2-2' }}
+          </span>
+          <span class="fiscal-kpi-contexto">
+            {{ f.resumo.com_pgdas }} competência(s)
+            @if (fiscalMediaDeclarada() !== null) {
+              · média R$ {{ fiscalMediaDeclarada() | number:'1.2-2' }}
+            }
+          </span>
+        </article>
+
+        <article class="fiscal-kpi fiscal-kpi--emitido">
+          <span class="fiscal-kpi-label">Receita emitida</span>
+          <span class="fiscal-kpi-valor">
+            <span class="fiscal-kpi-moeda">R$</span>{{ f.resumo.receita_emitida | number:'1.2-2' }}
+          </span>
+          <span class="fiscal-kpi-contexto">
+            @if (fiscalCobertura() !== null) {
+              {{ fiscalCobertura() | number:'1.0-1' }}% do declarado
+            } @else {
+              sem base declarada
+            }
+            · {{ f.resumo.com_nfse }} competência(s)
+          </span>
+          @if (fiscalCobertura() !== null) {
+            <div
+              class="fiscal-kpi-barra"
+              role="img"
+              [attr.aria-label]="'Notas cobrem ' + (fiscalCobertura() | number:'1.0-1') + '% da receita declarada'"
+            >
+              <span [style.width.%]="fiscalCobertura()"></span>
+            </div>
+          }
+        </article>
+
+        <article [class]="'fiscal-kpi fiscal-kpi--diferenca ' + fiscalClasseDiferenca()">
+          <span class="fiscal-kpi-label">Diferença (NFS-e − PGDAS)</span>
+          <span class="fiscal-kpi-valor">
+            @if (f.resumo.divergencia_total !== null) {
+              <span class="fiscal-kpi-moeda">R$</span>{{ f.resumo.divergencia_total | number:'1.2-2' }}
+            } @else {
+              —
+            }
+          </span>
+          <span class="fiscal-kpi-contexto">
+            @if (f.resumo.divergencia_pct !== null) {
+              {{ f.resumo.divergencia_pct | number:'1.2-2' }}% sobre o declarado
+            } @else {
+              sem base para comparar
+            }
+          </span>
+        </article>
+
+        <article class="fiscal-kpi fiscal-kpi--carga">
+          <span class="fiscal-kpi-label">Carga tributária</span>
+          <span class="fiscal-kpi-valor">
+            @if (f.resumo.carga_tributaria !== null) {
+              {{ f.resumo.carga_tributaria | number:'1.2-2' }}<span class="fiscal-kpi-unidade">%</span>
+            } @else {
+              —
+            }
+          </span>
+          <span class="fiscal-kpi-contexto">DAS R$ {{ f.resumo.das_total | number:'1.2-2' }} no período</span>
+        </article>
+      </div>
+
+      @if (f.resumo.rbt12_atual !== null) {
+        <div class="fiscal-limite">
+          <div class="fiscal-limite-topo">
+            <span class="fiscal-limite-rotulo">
+              <i class="pi pi-chart-line" aria-hidden="true"></i>
+              RBT12 · limite anual do Simples
+            </span>
+            <span class="fiscal-limite-valor">
+              R$ {{ f.resumo.rbt12_atual | number:'1.2-2' }}
+              @if (f.resumo.consumo_limite !== null) {
+                <span class="fiscal-limite-pct">{{ f.resumo.consumo_limite | number:'1.2-2' }}%</span>
+              }
+            </span>
+          </div>
+          <div
+            class="fiscal-limite-trilha"
+            role="img"
+            [attr.aria-label]="'RBT12 corresponde a ' + (f.resumo.consumo_limite | number:'1.2-2') + '% do limite anual de R$ 4,8 milhões'"
+          >
+            <span class="fiscal-limite-barra" [style.width.%]="f.resumo.consumo_limite ?? 0"></span>
+          </div>
+        </div>
+      } @else {
+        <p class="text-dim text-sm">Sem RBT12 no período selecionado.</p>
+      }
+
+      @if (f.insights.length > 0) {
+        <ul class="fiscal-insights" role="list">
+          @for (insight of f.insights; track insight.texto) {
+            <li [class]="'fiscal-insight fiscal-insight--' + insight.tipo">
+              <i
+                [class]="
+                  insight.tipo === 'alerta'
+                    ? 'pi pi-exclamation-circle'
+                    : insight.tipo === 'atencao'
+                      ? 'pi pi-exclamation-triangle'
+                      : insight.tipo === 'ok'
+                        ? 'pi pi-check-circle'
+                        : 'pi pi-info-circle'
+                "
+                aria-hidden="true"
+              ></i>
+              <span>{{ insight.texto }}</span>
+            </li>
+          }
+        </ul>
+      }
+
+      <div class="chart-card fiscal-chart">
+        <div class="chart-card-head">
+          <h2>Declarado × emitido por competência</h2>
+          <div class="chart-card-head-right">
+            <span>{{ fiscalTemDas() ? 'Barras em R$ · linha = DAS (eixo direito)' : 'Barras em R$' }}</span>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap chart-canvas-280">
+          <p-chart
+            type="bar"
+            [data]="fiscalChart()"
+            [options]="fiscalOptions()"
+            height="280px"
+            ariaLabel="Comparação entre receita declarada no PGDAS, emitida em NFS-e e DAS por competência"
+          />
+        </div>
+      </div>
+
+      <div class="table-wrap series-table fiscal-table">
+        <table class="audit-table">
+          <caption class="sr-only">PGDAS e NFS-e por competência</caption>
+          <thead>
+            <tr>
+              <th scope="col">Competência</th>
+              <th scope="col" class="th-right">PGDAS</th>
+              <th scope="col" class="th-right">NFS-e</th>
+              <th scope="col" class="th-right">Diferença</th>
+              <th scope="col" class="th-right">DAS</th>
+              <th scope="col" class="th-right">Alíquota</th>
+              <th scope="col" class="th-center">Anexo</th>
+              <th scope="col" class="th-center">Status</th>
+            </tr>
+          </thead>
           <tbody>
-            @for (s of chartSerieVisivel(); track s.competencia) {
-              <tr><th scope="row">{{ s.competencia?.slice(5, 7) }}/{{ s.competencia?.slice(0, 4) }}</th><td>{{ s.valor_prestado | number:'1.2-2' }}</td><td>{{ s.valor_tomado | number:'1.2-2' }}</td></tr>
+            @for (linha of f.competencias; track linha.competencia) {
+              <tr>
+                <td class="mono">{{ linha.competencia.slice(5, 7) }}/{{ linha.competencia.slice(0, 4) }}</td>
+                <td class="td-right mono">
+                  {{ linha.receita_pgdas !== null ? (linha.receita_pgdas | number:'1.2-2') : '—' }}
+                </td>
+                <td class="td-right mono">
+                  {{ linha.receita_nfse > 0 ? (linha.receita_nfse | number:'1.2-2') : '—' }}
+                </td>
+                <td
+                  class="td-right mono"
+                  [class.fiscal-negativo]="(linha.divergencia ?? 0) < 0"
+                  [class.fiscal-positivo]="(linha.divergencia ?? 0) > 0"
+                >
+                  {{ linha.divergencia !== null ? (linha.divergencia | number:'1.2-2') : '—' }}
+                </td>
+                <td class="td-right mono">{{ linha.das !== null ? (linha.das | number:'1.2-2') : '—' }}</td>
+                <td class="td-right mono">
+                  {{ linha.aliquota_efetiva !== null ? (linha.aliquota_efetiva | number:'1.2-2') + '%' : '—' }}
+                </td>
+                <td class="td-center">
+                  @if (linha.anexo) {
+                    {{ linha.anexo }}
+                  } @else {
+                    <span
+                      class="text-dim"
+                      pTooltip="O PDF não informa o anexo e não foi possível deduzir pelos tributos."
+                      tooltipPosition="top"
+                    >—</span>
+                  }
+                </td>
+                <td class="td-center">
+                  <p-tag
+                    [value]="fiscalStatusLabel[linha.status]"
+                    [pt]="{ root: fiscalStatusClasse[linha.status] }"
+                  />
+                </td>
+              </tr>
             }
           </tbody>
         </table>
-      }
-    </div>
-  </div>
+      </div>
+    }
+  </section>
 
   <div class="dashboard-grid" [class.grid-full]="d.mix.length === 0 || d.clientes.length === 0">
     <div class="section">

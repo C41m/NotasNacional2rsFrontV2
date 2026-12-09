@@ -58,14 +58,13 @@
    ───────────────────────────────────────────────────────────────── */
 
 .stat-card {
-  background: var(--ledger-s1);
-  border: 1px solid var(--ledger-rule);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
   border-radius: 2px; /* canto reto, como o resto do ledger */
 }
 
 .stat-card-icon {
-  background: var(--ledger-s2);
-  border: 1px solid var(--ledger-rule);
+  /* Mantém as cores semânticas (.tone-*) definidas em styles.css. */
   border-radius: 2px;
 }
 
@@ -648,10 +647,75 @@
   border: 1px solid color-mix(in srgb, var(--ink-autoinfracao) 34%, transparent);
 }
 
+/* Sobre papel (tema claro) o verde/âmbar/vermelho do ledger ficam entre
+   1,8:1 e 3,3:1 — reprovam em AA para texto de 11px. Nestes três o texto
+   escurece um degrau e o fundo cai para 10–12%. */
+.secao-ledger .p-tag.status-conforme {
+  background: color-mix(in srgb, #0f766e 10%, transparent);
+  color: #0f766e;
+  border-color: color-mix(in srgb, #0f766e 30%, transparent);
+}
+
+.secao-ledger .p-tag.status-atencao {
+  background: color-mix(in srgb, #a16207 12%, transparent);
+  color: #a16207;
+  border-color: color-mix(in srgb, #a16207 32%, transparent);
+}
+
+.secao-ledger .p-tag.status-critico {
+  background: color-mix(in srgb, #b91c1c 10%, transparent);
+  color: #b91c1c;
+  border-color: color-mix(in srgb, #b91c1c 30%, transparent);
+}
+
+html.dark-theme .secao-ledger .p-tag.status-conforme {
+  background: color-mix(in srgb, var(--ink-fiscal) 16%, transparent);
+  color: var(--ink-fiscal);
+  border-color: color-mix(in srgb, var(--ink-fiscal) 34%, transparent);
+}
+
+html.dark-theme .secao-ledger .p-tag.status-atencao {
+  background: color-mix(in srgb, var(--ink-pendencia) 16%, transparent);
+  color: var(--ink-pendencia);
+  border-color: color-mix(in srgb, var(--ink-pendencia) 34%, transparent);
+}
+
+html.dark-theme .secao-ledger .p-tag.status-critico {
+  background: color-mix(in srgb, var(--ink-autoinfracao) 16%, transparent);
+  color: var(--ink-autoinfracao);
+  border-color: color-mix(in srgb, var(--ink-autoinfracao) 34%, transparent);
+}
+
 .p-tag.status-neutro {
   background: var(--ledger-s3);
   color: var(--p-surface-400, #94a3b8);
   border: 1px solid var(--ledger-rule);
+}
+
+/* No tema claro a paleta do ledger (pensada para fundo escuro) fica ilegivel.
+   Estas variantes valem para todas as telas que usam as etiquetas de status. */
+html:not(.dark-theme) .p-tag.status-conforme {
+  background: color-mix(in srgb, #0f766e 10%, transparent);
+  color: #0f766e;
+  border-color: color-mix(in srgb, #0f766e 30%, transparent);
+}
+
+html:not(.dark-theme) .p-tag.status-atencao {
+  background: color-mix(in srgb, #854d0e 12%, transparent);
+  color: #854d0e;
+  border-color: color-mix(in srgb, #854d0e 32%, transparent);
+}
+
+html:not(.dark-theme) .p-tag.status-critico {
+  background: color-mix(in srgb, #b91c1c 10%, transparent);
+  color: #b91c1c;
+  border-color: color-mix(in srgb, #b91c1c 30%, transparent);
+}
+
+html:not(.dark-theme) .p-tag.status-neutro {
+  background: var(--app-surface-2);
+  color: #475569;
+  border-color: var(--app-border);
 }
 
 /* O painel de detalhe não repete a borda do p-dialog com a dele. */
@@ -728,8 +792,8 @@
 
 /* Seção que substitui .section — superfície ledger, canto reto, régua. */
 .secao-ledger {
-  background: var(--p-surface-900, #171717) !important;
-  border: 1px solid var(--p-surface-800, #262626) !important;
+  background: var(--app-surface) !important;
+  border: 1px solid var(--app-border) !important;
   border-radius: 2px !important;
   box-shadow: none !important;
 }
@@ -744,7 +808,7 @@
 }
 
 .secao-ledger .p-table-tbody > tr:hover {
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--app-surface-2);
 }
 
 /* A régua/contadores viram botões clicáveis (o strip anterior tinha
@@ -810,16 +874,14 @@
 }
 
 .text-dim {
-  color: var(--p-surface-400, #a3a3a3);
+  color: var(--app-text-muted);
 }
 
-/* Ações da linha: editar e excluir com respiro e separador — o destrutivo
-   fica isolado para não colher clique por hábito. */
+/* Ações da linha: só respiro entre editar e excluir — o destrutivo fica
+   separado por espaço, sem linha visual (o traço parecia sujo no tema claro). */
 .acoes-sep {
-  width: 1px;
-  height: 1.125rem;
-  background: var(--ledger-rule);
-  margin: 0 0.125rem;
+  width: 0.5rem;
+  flex-shrink: 0;
 }
 
 /* Botão × dentro do campo de busca. */

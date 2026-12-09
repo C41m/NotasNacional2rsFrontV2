@@ -22,7 +22,22 @@
   --app-border-strong: var(--p-surface-300, #cbd5e1);
   --app-text: var(--p-text-color, #1e293b);
   --app-text-muted: var(--p-text-muted-color, #64748b);
-  --app-text-dim: var(--p-surface-500, #64748b);
+  --app-text-dim: #64748b;
+
+  /* Paleta institucional 2RS (site oficial). Fonte única de verdade para
+     a tela de acesso, que é claramente clara mesmo no tema escuro. */
+  --brand-navy: #142b46;
+  --brand-navy-soft: #40556d;
+  --brand-teal: #087f75;
+  --brand-teal-dark: #066b63;
+  --brand-green: #13b981;
+  --brand-muted: #708197;
+  --brand-line: #dce5eb;
+  --brand-panel: #f4f8f8;
+  --brand-white: #ffffff;
+  --brand-input-border: #cbd7e1;
+  --brand-placeholder: #91a0b1;
+  --brand-toggle: #8192a5;
 }
 
 html.dark-theme {
@@ -82,6 +97,23 @@ code,
 .shell {
   display: flex;
   min-height: 100vh;
+}
+
+/* Telas de autenticação ocupam a viewport inteira: sem sidebar e sem offset. */
+.shell.auth-mode {
+  display: block;
+}
+
+.shell.auth-mode .shell-main {
+  margin-left: 0;
+}
+
+.shell.auth-mode .shell-content {
+  padding: 0;
+}
+
+.shell.auth-mode .shell-page {
+  max-width: none;
 }
 
 .shell-main {
@@ -195,6 +227,18 @@ code,
   flex-shrink: 0;
 }
 
+.topbar-user {
+  color: var(--app-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  max-width: 14rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--app-border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Hamburger: só no mobile (sidebar desktop é fixa) */
 .menu-toggle {
   display: none !important;
@@ -255,7 +299,7 @@ code,
   width: 100%;
   border: 0;
   background: transparent;
-  color: var(--app-text-dim);
+  color: #475569;
   font: inherit;
   font-size: 0.72rem;
   font-weight: 700;
@@ -272,13 +316,18 @@ code,
   display: none;
 }
 
+html.dark-theme .sidebar-group-toggle {
+  color: var(--app-text-dim);
+}
+
 .sidebar-group-toggle:focus-visible {
   outline: 2px solid var(--p-primary-color, #2dd4bf);
   outline-offset: -2px;
 }
 
 .sidebar-group-toggle:hover {
-  color: var(--p-surface-100, #f5f5f5);
+  background: var(--app-surface-2);
+  color: var(--app-text);
 }
 
 .sidebar-group-chevron {
@@ -327,7 +376,11 @@ code,
 
 .sidebar-link:hover {
   background: var(--app-surface-2);
-  color: var(--p-surface-100, #f5f5f5);
+  color: var(--app-text);
+}
+
+html:not(.dark-theme) .sidebar-link {
+  color: #475569;
 }
 
 .sidebar-link.active {
@@ -344,6 +397,11 @@ code,
 .sidebar-link .pi {
   font-size: 1rem;
   flex-shrink: 0;
+}
+
+/* Contador de não lidas fica alinhado à direita do item Solicitações. */
+.sidebar-link .sidebar-badge {
+  margin-left: auto;
 }
 
 .sidebar-footer {
@@ -434,7 +492,7 @@ code,
 
 .stat-card-hint {
   font-size: 0.7rem;
-  color: var(--p-surface-500, #737373);
+  color: var(--app-text-muted);
 }
 
 /* Cores semânticas para os stat-cards */
@@ -472,6 +530,9 @@ code,
   color: #f87171;
 }
 .text-primary {
+  color: #0f766e;
+}
+html.dark-theme .text-primary {
   color: var(--p-primary-color, #2dd4bf);
 }
 .text-muted {
@@ -505,7 +566,7 @@ code,
   margin: 0 0 1.125rem;
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--p-surface-300, #d4d4d4);
+  color: var(--app-text);
 }
 
 .section-subtitle {
@@ -541,23 +602,29 @@ code,
 .callout-info {
   background: color-mix(in srgb, var(--p-primary-color, #2dd4bf) 8%, transparent);
   border-color: color-mix(in srgb, var(--p-primary-color, #2dd4bf) 25%, transparent);
-  color: var(--p-primary-200, #99f6e4);
+  color: #0f766e;
 }
 .callout-warn {
   background: rgba(245, 158, 11, 0.08);
   border-color: rgba(245, 158, 11, 0.25);
-  color: #fcd34d;
+  color: #b45309;
 }
 .callout-danger {
   background: rgba(239, 68, 68, 0.08);
   border-color: rgba(239, 68, 68, 0.25);
-  color: #fca5a5;
+  color: #b91c1c;
 }
 .callout-success {
   background: rgba(16, 185, 129, 0.08);
   border-color: rgba(16, 185, 129, 0.25);
-  color: #6ee7b7;
+  color: #047857;
 }
+
+/* No escuro as tintas claras do ledger continuam valendo. */
+html.dark-theme .callout-info { color: var(--p-primary-200, #99f6e4); }
+html.dark-theme .callout-warn { color: #fcd34d; }
+html.dark-theme .callout-danger { color: #fca5a5; }
+html.dark-theme .callout-success { color: #6ee7b7; }
 
 .callout strong {
   display: block;
@@ -681,6 +748,7 @@ code,
 .table-code {
   font-family: var(--font-mono);
   font-size: 0.8rem;
+  white-space: nowrap;
 }
 
 .table-name {
@@ -723,6 +791,11 @@ code,
 .segmented button.active {
   background: rgba(45, 212, 191, 0.14);
   color: #5eead4;
+}
+
+html:not(.dark-theme) .segmented button.active {
+  background: rgba(15, 118, 110, 0.12);
+  color: #115e59;
 }
 .segmented button:focus-visible {
   outline: 2px solid #2dd4bf;
@@ -1097,7 +1170,7 @@ code,
 .batch-chip {
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--p-surface-300, #d4d4d4);
+  color: var(--app-text-muted);
   border: 1px solid var(--app-border);
   background: var(--app-surface);
   border-radius: 9999px;
@@ -1108,7 +1181,22 @@ code,
 .audit-details summary {
   cursor: pointer;
   font-weight: 700;
-  color: var(--p-surface-200, #e0e0e0);
+  color: var(--app-text);
+}
+
+/* O botão outlined sobre o callout tintado fica em 4,24:1; um degrau
+   de tinta do tema resolve sem tocar no resto do app. */
+.progress-actions .p-button-outlined .p-button-label {
+  color: var(--app-text);
+}
+
+/* O disclosure precisa dizer o que esconde, não só existir. */
+.audit-resumo {
+  margin-left: 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--app-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .audit-table-wrap {
@@ -1131,11 +1219,15 @@ code,
 }
 
 .audit-table th {
-  color: var(--app-text-dim);
+  color: var(--p-surface-600, #475569);
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   white-space: nowrap;
+}
+
+html.dark-theme .audit-table th {
+  color: var(--p-surface-400, #a3a3a3);
 }
 
 .audit-table tbody tr:last-child td {
@@ -1635,6 +1727,32 @@ code,
   max-width: 22rem;
 }
 
+/* O tema claro do PrimeNG deixa o título do toast "warn" em amarelo sobre
+   amarelo claro (contraste 2,84). Reforça o texto sem mudar o ícone/fundo. */
+.p-toast .p-toast-message-warn .p-toast-summary {
+  color: #92400e;
+}
+
+.p-toast .p-toast-message-info .p-toast-summary {
+  color: #075985;
+}
+
+.p-toast .p-toast-message-success .p-toast-summary {
+  color: #166534;
+}
+
+html.dark-theme .p-toast .p-toast-message-warn .p-toast-summary {
+  color: #fcd34d;
+}
+
+html.dark-theme .p-toast .p-toast-message-info .p-toast-summary {
+  color: #7dd3fc;
+}
+
+html.dark-theme .p-toast .p-toast-message-success .p-toast-summary {
+  color: #86efac;
+}
+
 /* p-tag: sem ALL-CAPS global — cada contexto define sua própria classe (status-tag, etc) */
 .p-tag {
   font-size: 0.68rem;
@@ -1903,6 +2021,17 @@ code,
 .role-tom {
   color: #38bdf8;
   border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+/* Sobre papel os tons claros do tema escuro reprovam em AA. */
+html:not(.dark-theme) .role-prest {
+  color: #0f766e;
+  border-bottom-color: rgba(15, 118, 110, 0.35);
+}
+
+html:not(.dark-theme) .role-tom {
+  color: #0369a1;
+  border-bottom-color: rgba(3, 105, 161, 0.35);
 }
 
 .matriz-sub {

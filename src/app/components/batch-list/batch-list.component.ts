@@ -131,7 +131,7 @@ export class BatchListComponent implements OnInit, OnDestroy {
     });
   }
 
-  openBatch(batchId: string, datainicio?: string, datafim?: string): void {
+  openBatch(batchId: string, datainicio?: string, _datafim?: string): void {
     const periodo = datainicio ? `${datainicio.split('/')[2]}-${datainicio.split('/')[1]}` : undefined;
     this.router.navigate(['/download', batchId], { queryParams: { periodo } });
   }

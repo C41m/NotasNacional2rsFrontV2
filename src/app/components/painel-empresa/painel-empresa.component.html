@@ -1,0 +1,407 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Visão geral</h1>
+    <p class="page-subtitle">
+      @if (auth.currentUser(); as usuario) {
+        {{ usuario.nome }} @if (usuario.cnpj) { · CNPJ {{ formatCnpj(usuario.cnpj) }} }
+      } @else {
+        Dados da sua empresa
+      }
+    </p>
+  </div>
+  <div class="panel-atualizacao">
+    @if (atualizadoEm(); as instante) {
+      <span>Atualizado às {{ instante.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) }}</span>
+    }
+    <p-button
+      icon="pi pi-refresh"
+      [text]="true"
+      [rounded]="true"
+      severity="secondary"
+      [loading]="loading()"
+      ariaLabel="Recarregar painel"
+      pTooltip="Recarregar painel"
+      tooltipPosition="left"
+      (onClick)="carregar()"
+    />
+  </div>
+</div>
+
+@if (naoLidas() > 0) {
+  <div class="panel-alerta">
+    <span>
+      <p-badge severity="danger" [value]="naoLidas()" [attr.title]="naoLidas() + ' não lidas'" />
+      {{ naoLidas() === 1 ? 'Você tem 1 resposta nova da 2RS.' : 'Você tem ' + naoLidas() + ' respostas novas da 2RS.' }}
+    </span>
+    <p-button
+      label="Abrir solicitações"
+      icon="pi pi-arrow-right"
+      iconPos="right"
+      size="small"
+      [outlined]="true"
+      (onClick)="abrirSolicitacoes()"
+    />
+  </div>
+}
+
+@if (erros()['resumo'] || erros()['series']) {
+  <div class="section panel-erro">
+    <span>Não foi possível carregar os indicadores do mês.</span>
+    <p-button label="Tentar novamente" icon="pi pi-refresh" size="small" [outlined]="true" (onClick)="carregar()" />
+  </div>
+} @else if (loading()) {
+  <div class="stat-grid">
+    @for (item of [1, 2, 3, 4]; track item) {
+      <div class="stat-card"><p-skeleton width="100%" height="4.5rem" /></div>
+    }
+  </div>
+} @else if (kpis(); as k) {
+  <div class="panel-periodo">
+    <label class="panel-periodo-label" for="pn-competencia-global">Competência</label>
+    <p-select
+      inputId="pn-competencia-global"
+      [options]="competenciaOptions()"
+      [ngModel]="competencia()"
+      (ngModelChange)="selecionarCompetencia($event)"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Todas as competências"
+      styleClass="panel-periodo-select"
+      [disabled]="loading()"
+      ariaLabel="Competência dos indicadores, gráficos e notas"
+    />
+    <span class="panel-periodo-hint">{{ competenciaHint() }}</span>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-card-body">
+        <span class="stat-card-label">Notas no mês · {{ k.competencia }}</span>
+        <span class="stat-card-value">{{ formatNumero(k.notas) }}</span>
+        <span class="kpi-delta" [class]="classeDelta(k.deltaNotas)">
+          {{ rotuloDelta(k.deltaNotas) }} <small>vs mês anterior</small>
+        </span>
+        <small class="kpi-detalhe">Prestadas {{ formatNumero(k.prestadas) }} · tomadas {{ formatNumero(k.tomadas) }}</small>
+      </div>
+      @if (sparkNotas(); as spark) {
+        <p-chart type="line" [data]="spark" [options]="opcoesSpark()" height="34px" ariaLabel="Tendência de notas nos últimos 12 meses" />
+      }
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card-body">
+        <span class="stat-card-label">Serviços no mês · {{ k.competencia }}</span>
+        <span class="stat-card-value">{{ formatCurrencyCompact(k.servicos) }}</span>
+        <span class="kpi-delta" [class]="classeDelta(k.deltaServicos)">
+          {{ rotuloDelta(k.deltaServicos) }} <small>vs mês anterior</small>
+        </span>
+        <small class="kpi-detalhe">Exato: {{ formatCurrency(k.servicos) }}</small>
+      </div>
+      @if (sparkServicos(); as spark) {
+        <p-chart type="line" [data]="spark" [options]="opcoesSpark()" height="34px" ariaLabel="Tendência dos valores de serviços nos últimos 12 meses" />
+      }
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card-body">
+        <span class="stat-card-label">ISS efetivo · {{ k.competencia }}</span>
+        <span class="stat-card-value">{{ formatPercent(k.aliquota) }}</span>
+        <span class="kpi-delta" [class]="classeDelta(k.deltaAliquota)">
+          {{ rotuloDelta(k.deltaAliquota, 2, ' p.p.') }} <small>vs mês anterior</small>
+        </span>
+        <small class="kpi-detalhe">ISS no mês: {{ formatCurrencyCompact(k.iss) }}</small>
+      </div>
+      @if (sparkIss(); as spark) {
+        <p-chart type="line" [data]="spark" [options]="opcoesSpark()" height="34px" ariaLabel="Tendência do ISS nos últimos 12 meses" />
+      }
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card-body">
+        <span class="stat-card-label">Notas acumuladas</span>
+        <span class="stat-card-value">{{ formatNumero(resumo()?.total_notas ?? 0) }}</span>
+        <span class="kpi-delta kpi-delta-neutro"><small>base completa</small></span>
+        <small class="kpi-detalhe">{{ formatCurrencyCompact(resumo()?.total_valor_servico ?? 0) }} em serviços</small>
+      </div>
+      <small class="kpi-rodape">Desde o início da base</small>
+    </div>
+  </div>
+} @else {
+  <div class="panel-sem-dados">
+    <i class="pi pi-chart-line" aria-hidden="true"></i>
+    <div>
+      <strong>Ainda não há indicadores</strong>
+      <span>Quando houver notas emitidas ou recebidas pela sua empresa, os números aparecem aqui.</span>
+    </div>
+  </div>
+}
+
+<div class="panel-charts">
+  <section class="section">
+    <div class="panel-secao-head">
+      <h2 class="panel-titulo">Notas por competência</h2>
+      <span class="panel-escopo">{{ periodoGraficoLabel() }}</span>
+    </div>
+    @if (erros()['series']) {
+      <p class="panel-vazio">Não foi possível carregar a tendência.</p>
+    } @else if (loading()) {
+      <p-skeleton width="100%" height="170px" />
+    } @else if (!kpis()) {
+      <p class="panel-vazio">Sem notas registradas para exibir a tendência.</p>
+    } @else {
+      <div class="panel-mini-charts">
+        @if (prestadasChart(); as dados) {
+          <div>
+            <span class="mini-titulo">Prestadas</span>
+            <p-chart type="bar" [data]="dados" [options]="opcoes()" height="150px" ariaLabel="Notas prestadas por competência" />
+          </div>
+        }
+        @if (tomadasChart(); as dados) {
+          <div>
+            <span class="mini-titulo">Tomadas</span>
+            <p-chart type="bar" [data]="dados" [options]="opcoes()" height="150px" ariaLabel="Notas tomadas por competência" />
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="section">
+    <div class="panel-secao-head">
+      <h2 class="panel-titulo">Valores e ISS por competência</h2>
+      <span class="panel-escopo">{{ periodoGraficoLabel() }}</span>
+    </div>
+    @if (erros()['series']) {
+      <p class="panel-vazio">Não foi possível carregar a tendência.</p>
+    } @else if (loading()) {
+      <p-skeleton width="100%" height="170px" />
+    } @else if (!kpis()) {
+      <p class="panel-vazio">Sem notas registradas para exibir a tendência.</p>
+    } @else {
+      <div class="panel-mini-charts">
+        @if (servicosChart(); as dados) {
+          <div>
+            <span class="mini-titulo">Valor dos serviços</span>
+            <p-chart type="line" [data]="dados" [options]="opcoes()" height="150px" ariaLabel="Valor dos serviços por competência" />
+          </div>
+        }
+        @if (issEfetivoChart(); as dados) {
+          <div>
+            <span class="mini-titulo">ISS efetivo (%)</span>
+            <p-chart type="line" [data]="dados" [options]="opcoes()" height="150px" ariaLabel="Alíquota efetiva de ISS por competência" />
+          </div>
+        }
+      </div>
+    }
+  </section>
+</div>
+
+<section class="section secao-ledger">
+  <div class="panel-secao-head">
+    <h2 class="panel-titulo">Notas recentes</h2>
+    <span class="panel-escopo">{{ competenciaFiltroLabel() }}</span>
+  </div>
+
+    <div class="filtros notas-filtros" style="margin-bottom: 1rem">
+      <div class="field">
+        <label class="field-label" for="pn-tipo">Tipo</label>
+        <p-select
+          inputId="pn-tipo"
+          [options]="tipoNotaOptions"
+          [ngModel]="tipoNota()"
+          (ngModelChange)="tipoNota.set($event)"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Todas"
+          styleClass="w-full"
+          [disabled]="notasLoading()"
+        />
+      </div>
+      <div class="field">
+        <label class="field-label" for="pn-situacao">Situação</label>
+        <p-select
+          inputId="pn-situacao"
+          [options]="situacaoOptions"
+          [ngModel]="situacao()"
+          (ngModelChange)="situacao.set($event)"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Todas"
+          styleClass="w-full"
+          [disabled]="notasLoading()"
+        />
+      </div>
+      <div class="field field-wide">
+        <label class="field-label" for="pn-busca">Busca</label>
+        <p-iconfield style="width: 100%">
+          <p-inputicon class="pi pi-search" />
+          <input
+            pInputText
+            id="pn-busca"
+            type="text"
+            placeholder="Número, chave ou contraparte…"
+            [ngModel]="busca()"
+            (ngModelChange)="busca.set($event)"
+            (keydown.enter)="aplicarFiltrosNotas()"
+            aria-label="Buscar nota"
+            style="width: 100%"
+            [disabled]="notasLoading()"
+          />
+        </p-iconfield>
+      </div>
+      <div class="field" style="justify-content: flex-end">
+        <div class="inline-gap">
+          <p-button
+            label="Limpar"
+            icon="pi pi-filter-slash"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            [disabled]="notasLoading()"
+            (onClick)="limparFiltrosNotas()"
+          />
+          <p-button
+            label="Aplicar"
+            icon="pi pi-check"
+            size="small"
+            [loading]="notasLoading()"
+            (onClick)="aplicarFiltrosNotas()"
+          />
+        </div>
+      </div>
+    </div>
+
+    @if (notasErro() && !notasLoading()) {
+      <div class="callout callout-danger" style="align-items: center">
+        <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+        <div>
+          <strong>Erro ao carregar notas</strong>
+          <span>Não foi possível consultar as notas com esses filtros.</span>
+        </div>
+        <p-button
+          label="Tentar novamente"
+          icon="pi pi-refresh"
+          size="small"
+          [outlined]="true"
+          (onClick)="carregarNotas()"
+        />
+      </div>
+    }
+
+    <div class="table-wrap">
+      <p-table
+        [value]="notas()"
+        dataKey="id"
+        [lazy]="true"
+        [lazyLoadOnInit]="false"
+        [sortField]="notasSortField()"
+        [sortOrder]="notasSortOrder()"
+        (onLazyLoad)="onLazyLoadNotas($event)"
+        [paginator]="true"
+        [rows]="notasRows()"
+        [first]="notasFirst()"
+        [totalRecords]="notasTotal()"
+        [rowsPerPageOptions]="[10, 25, 50]"
+        [showCurrentPageReport]="true"
+        currentPageReportTemplate="Mostrando {first}–{last} de {totalRecords} registros"
+        paginatorDropdownAppendTo="body"
+        [loading]="notasLoading()"
+        [rowHover]="true"
+        [tableStyle]="{ 'min-width': '66rem' }"
+      >
+        <ng-template #header>
+          <tr>
+            <th pSortableColumn="competencia" style="width: 8.5rem">Competência <p-sorticon field="competencia" /></th>
+            <th pSortableColumn="numero_nfse" class="th-center" style="width: 8rem">Número <p-sorticon field="numero_nfse" /></th>
+            <th pSortableColumn="razao_social_tomador" style="width: 18rem">Contraparte <p-sorticon field="razao_social_tomador" /></th>
+            <th pSortableColumn="descricao_servico" style="width: 12rem">Serviço <p-sorticon field="descricao_servico" /></th>
+            <th pSortableColumn="situacao" class="th-center" style="width: 7.5rem">Situação <p-sorticon field="situacao" /></th>
+            <th pSortableColumn="valor_servico" class="col-right" style="width: 8.5rem">Valor <p-sorticon field="valor_servico" /></th>
+            <th class="col-right" style="width: 7.5rem">PDF</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-nota>
+          <tr>
+            <td class="panel-col-competencia">{{ formatMesAno(nota.competencia ?? '') }}</td>
+            <td class="panel-col-numero">
+              {{ nota.numero_nfse || '—' }}
+              <small class="panel-col-tipo">{{ tipoNotaLabel(nota) }}</small>
+            </td>
+            <td class="panel-col-contraparte">
+              <span class="contraparte-nome" [title]="contraparteNome(nota)">{{ contraparteNome(nota) }}</span>
+              <small class="contraparte-doc mono">{{ contraparteDocumento(nota) || '—' }}</small>
+            </td>
+            <td class="panel-col-desc">{{ nota.descricao_servico || '—' }}</td>
+            <td>
+              <p-tag [value]="situacaoLabel(nota)" [pt]="{ root: situacaoClass(nota) }" />
+            </td>
+            <td class="panel-col-valor col-right">{{ formatCurrency(nota.valor_servico ?? 0) }}</td>
+            <td class="col-right">
+              <p-button
+                icon="pi pi-download"
+                [text]="true"
+                [rounded]="true"
+                size="small"
+                severity="secondary"
+                [loading]="baixandoNotaId() === nota.id"
+                [disabled]="baixandoNotaId() !== null"
+                pTooltip="Baixar DANFSe (PDF)"
+                tooltipPosition="top"
+                ariaLabel="Baixar PDF da nota"
+                (onClick)="baixarNota(nota)"
+              />
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="7">
+              <div class="empty-state">
+                <i class="pi pi-search" aria-hidden="true"></i>
+                <h3>Nenhuma nota encontrada</h3>
+                <p>Ajuste os filtros ou limpe a busca para ver outras competências.</p>
+                <p-button label="Limpar filtros" icon="pi pi-filter-slash" [outlined]="true" (onClick)="limparFiltrosNotas()" />
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </section>
+
+  @if (erros()['documentos']) {
+    <section class="section">
+      <h2 class="panel-titulo">Documentos fiscais</h2>
+      <div class="panel-erro">
+        <span>Não foi possível carregar os documentos.</span>
+        <p-button label="Tentar novamente" size="small" [text]="true" (onClick)="carregar()" />
+      </div>
+    </section>
+  } @else if (documentosOutros().length) {
+    <section class="section">
+      <h2 class="panel-titulo">Documentos fiscais</h2>
+      <div class="table-wrap">
+        <p-table
+          [value]="documentosOutros()"
+          [rowHover]="true"
+          [rows]="10"
+          [tableStyle]="{ 'min-width': '26rem' }"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Período</th><th>Tipo</th><th>Situação</th><th class="col-right">Valor</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-doc>
+            <tr>
+              <td class="panel-col-competencia">{{ formatMesAno(doc.periodo) }}</td>
+              <td class="panel-col-numero">{{ tipoLabel(doc.tipo_documento) }}</td>
+              <td class="panel-col-desc">{{ doc.situacao || '—' }}</td>
+              <td class="panel-col-valor col-right">{{ formatCurrency(doc.valor_total ?? 0) }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </section>
+  }
+

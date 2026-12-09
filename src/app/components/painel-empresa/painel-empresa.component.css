@@ -1,0 +1,274 @@
+.stat-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.stat-card-value {
+  font-size: 1.4rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+/* Número isolado não informa: sempre acompanhado de variação e período. */
+.kpi-delta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-delta small,
+.kpi-detalhe,
+.kpi-rodape {
+  color: var(--app-text-muted);
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+
+.kpi-delta-positivo { color: var(--p-green-700); }
+.kpi-delta-negativo { color: var(--p-red-700); }
+.kpi-delta-neutro { color: var(--app-text-dim); }
+
+.panel-atualizacao {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--app-text-muted);
+  font-size: 0.75rem;
+}
+
+.panel-erro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  color: var(--p-red-700);
+  font-size: 0.875rem;
+  margin: 0 0 1rem;
+}
+
+.panel-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 1rem;
+  align-items: start;
+  margin-bottom: 1rem;
+}
+
+/* Small multiples: cada medida com sua própria escala. */
+.panel-mini-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+}
+
+.mini-titulo {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--app-text-dim);
+  margin-bottom: 0.25rem;
+}
+
+.panel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.panel-titulo {
+  margin: 0 0 0.85rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--app-text);
+}
+
+.panel-col-desc {
+  max-width: 10rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.col-right {
+  text-align: right;
+}
+
+.panel-col-competencia,
+.panel-col-numero {
+  font-variant-numeric: tabular-nums;
+  color: var(--app-text-muted);
+}
+
+.panel-col-valor {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel-vazio {
+  color: var(--app-text-muted);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.panel-periodo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin: 0 0 0.85rem;
+}
+
+.panel-periodo-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--app-text-muted);
+}
+
+/* O seletor é o escopo da página inteira: cards, gráficos e tabela. */
+.panel-periodo-select {
+  width: 13rem;
+}
+
+.panel-periodo-hint {
+  color: var(--app-text-muted);
+  font-size: 0.72rem;
+}
+
+.panel-secao-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.85rem;
+}
+
+.panel-secao-head .panel-titulo {
+  margin: 0;
+}
+
+.panel-escopo {
+  color: var(--app-text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* Base vazia: sem eixos 0–1 fingindo dados. */
+.panel-sem-dados {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem 1.25rem;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 2px;
+  color: var(--app-text-muted);
+}
+
+.panel-sem-dados .pi {
+  font-size: 1.1rem;
+  margin-top: 0.1rem;
+}
+
+.panel-sem-dados div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.panel-sem-dados strong {
+  color: var(--app-text);
+  font-size: 0.85rem;
+}
+
+.panel-sem-dados span {
+  font-size: 0.8rem;
+}
+
+/* Faixa de aviso: só existe quando há resposta não lida. Sem ruído a zero. */
+.panel-alerta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--p-primary-color) 34%, var(--app-border));
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--p-primary-color) 8%, transparent);
+  color: var(--app-text);
+  font-size: 0.85rem;
+}
+
+.panel-alerta p-badge {
+  margin-right: 0.4rem;
+}
+
+.panel-col-contraparte {
+  max-width: 18rem;
+  width: 18rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+/* Filtros, busca e ações na mesma régua. O auto-fit global criava uma
+   segunda linha só para os botões, com um vão morto à esquerda. */
+.notas-filtros {
+  grid-template-columns: 9rem 9rem minmax(12rem, 1fr) auto;
+}
+
+.notas-filtros .field-wide {
+  grid-column: auto;
+}
+
+@media (max-width: 900px) {
+  .notas-filtros {
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  }
+
+  .notas-filtros .field-wide {
+    grid-column: span 2;
+  }
+}
+
+/* Duas linhas: o nome do cliente é o identificador da linha e não pode
+   ser o primeiro item cortado. */
+.contraparte-nome {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.contraparte-doc {
+  color: var(--p-surface-600, #475569);
+  font-size: 0.75rem;
+}
+
+:host-context(html.dark-theme) .contraparte-doc {
+  color: var(--p-surface-400, #a3a3a3);
+}
+
+.panel-col-tipo {
+  display: block;
+  color: var(--app-text-muted);
+  font-size: 0.68rem;
+}

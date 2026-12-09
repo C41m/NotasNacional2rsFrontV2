@@ -8,12 +8,18 @@ import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { PasswordModule } from 'primeng/password';
 import { FileUploadModule, FileSelectEvent } from 'primeng/fileupload';
+import { DialogModule } from 'primeng/dialog';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
 import { ApiService } from '../../services/api.service';
 import { ToastService } from '../../services/toast.service';
-import { Company, CompanyCreate, CompanyUpdate } from '../../models/company.model';
+import {
+  Company,
+  CompanyCreate,
+  CompanyCreated,
+  CompanyUpdate
+} from '../../models/company.model';
 import { isValidCnpj, formatCnpj } from '../../shared/format';
 
 @Component({
@@ -28,11 +34,13 @@ import { isValidCnpj, formatCnpj } from '../../shared/format';
     InputNumberModule,
     PasswordModule,
     FileUploadModule,
+    DialogModule,
     MessageModule,
     SkeletonModule,
     TooltipModule
   ],
-  templateUrl: './company-form.component.html'
+  templateUrl: './company-form.component.html',
+  styleUrl: './company-form.component.css'
 })
 export class CompanyFormComponent implements OnInit {
   private readonly api = inject(ApiService);
@@ -43,6 +51,8 @@ export class CompanyFormComponent implements OnInit {
   // ── Estado ──────────────────────────────────────────────────────
   readonly nome = signal('');
   readonly cnpj = signal('');
+  /** Veio do cofre: depois de cadastrar, volta para a lista do cofre. */
+  readonly voltarParaCofre = signal(false);
   readonly idDominio = signal<number | null>(null);
   readonly password = signal('');
   readonly pfxBase64 = signal('');
@@ -55,6 +65,8 @@ export class CompanyFormComponent implements OnInit {
   readonly isEdit = signal(false);
   readonly companyId = signal<number | null>(null);
   readonly submitted = signal(false);
+  readonly acessoCriado = signal<CompanyCreated | null>(null);
+  readonly senhaCopiada = signal(false);
 
   /** Mostra erro só após blur — evita erro durante colar/digitar. */
   readonly cnpjTouched = signal(false);
@@ -122,6 +134,12 @@ export class CompanyFormComponent implements OnInit {
       this.loadCompany(Number(id));
     } else {
       this.isEdit.set(false);
+      // Vindo do cofre: CNPJ e razão social já lidos do PDF.
+      const cnpj = this.route.snapshot.queryParamMap.get('cnpj');
+      const nome = this.route.snapshot.queryParamMap.get('nome');
+      if (cnpj) this.cnpj.set(formatCnpj(cnpj));
+      if (nome) this.nome.set(nome);
+      this.voltarParaCofre.set(Boolean(cnpj || nome));
     }
   }
 
@@ -215,14 +233,35 @@ export class CompanyFormComponent implements OnInit {
       if (this.idDominio() !== null) createData.id_dominio = this.idDominio()!;
 
       this.api.createCompany(createData).subscribe({
-        next: () => {
+        next: criada => {
+          this.saving.set(false);
+          this.senhaCopiada.set(false);
+          this.acessoCriado.set(criada);
           this.toast.success('Empresa cadastrada com sucesso!', 'Sucesso');
-          this.router.navigate(['/companies']);
         },
         error: () => this.saving.set(false)
       });
     }
   }
+  copiarSenhaAcesso(): void {
+    const senha = this.acessoCriado()?.temporary_password;
+    if (!senha || !navigator.clipboard) return;
+    navigator.clipboard.writeText(senha).then(() => {
+      this.senhaCopiada.set(true);
+      setTimeout(() => this.senhaCopiada.set(false), 2500);
+    }).catch(() => {});
+  }
+
+  concluirCadastro(): void {
+    this.acessoCriado.set(null);
+    this.router.navigate([this.voltarParaCofre() ? '/cofre' : '/companies']);
+  }
+
+  fecharAcessoCriado(visivel: boolean): void {
+    if (!visivel) this.concluirCadastro();
+  }
+
   // ── Helpers de template ─────────────────────────────────────────
   readonly isValidCnpj = isValidCnpj;
+  readonly formatCnpj = formatCnpj;
 }

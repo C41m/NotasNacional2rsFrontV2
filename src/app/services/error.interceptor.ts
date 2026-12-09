@@ -1,8 +1,11 @@
 // src/app/services/error.interceptor.ts
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { MessageService } from 'primeng/api';
+import { AuthService } from './auth.service';
+import { SILENT_ERROR } from './http-context';
 
 /**
  * Intercepta erros HTTP e:
@@ -12,19 +15,36 @@ import { MessageService } from 'primeng/api';
  *
  * Silencia o log duplicado: cada componente não precisa mais `console.error`.
  */
-const API_KEY = '12345678';
-
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const messageService = inject(MessageService);
+  const router = inject(Router);
+  const auth = inject(AuthService);
 
-  // O header é exigido pelos endpoints de auditoria/documentos (Header(...) no FastAPI).
-  const request = req.headers.has('X-API-Key')
-    ? req
-    : req.clone({ setHeaders: { 'X-API-Key': API_KEY } });
+  // Sessão em cookie httpOnly: o browser envia as credenciais automaticamente.
+  const request = req.clone({ withCredentials: true });
 
   return next(request).pipe(
     catchError((error: HttpErrorResponse) => {
       const detail = extractMessage(error);
+
+      // /auth/me é sondagem do guard e /auth/login mostra erro inline:
+      // nenhum dos dois deve gerar toast técnico ("Não autorizado").
+      if (
+        error.status === 401 &&
+        (req.url.includes('/auth/me') || req.url.includes('/auth/login'))
+      ) {
+        return throwError(() => Object.assign(new Error(detail), { status: error.status }));
+      }
+
+      // 401 em qualquer outra rota encerra a sessão e leva ao login.
+      if (error.status === 401 && !req.url.includes('/auth/login')) {
+        auth.clearSession();
+        const rotaAtual = router.url.split('?')[0];
+        if (!['/login', '/login-interno', '/trocar-senha'].includes(rotaAtual)) {
+          void router.navigate(['/login']);
+        }
+        return throwError(() => Object.assign(new Error(detail), { status: error.status }));
+      }
 
       let severity: 'error' | 'warn' | 'info' = 'error';
       let summary = 'Erro';
@@ -42,14 +62,16 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         summary = 'Erro do servidor';
       }
 
-      messageService.add({
-        severity,
-        summary,
-        detail,
-        life: severity === 'error' ? 6000 : 4000
-      });
+      if (!req.context.get(SILENT_ERROR)) {
+        messageService.add({
+          severity,
+          summary,
+          detail,
+          life: severity === 'error' ? 6000 : 4000
+        });
+      }
 
-      return throwError(() => new Error(detail));
+      return throwError(() => Object.assign(new Error(detail), { status: error.status }));
     })
   );
 };
