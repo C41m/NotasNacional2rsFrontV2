@@ -4,15 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { ApiService } from '../../services/api.service';
 import { ToastService } from '../../services/toast.service';
+import { Company } from '../../models/company.model';
 import { formatCnpj } from '../../shared/format';
-
-interface SelectedCompanySummary {
-  id: number;
-  nome: string;
-  cnpj: string;
-}
 
 @Component({
   selector: 'app-download-form',
@@ -21,7 +17,8 @@ interface SelectedCompanySummary {
     FormsModule,
     RouterLink,
     ButtonModule,
-    DatePickerModule
+    DatePickerModule,
+    MultiSelectModule
   ],
   templateUrl: './download-form.component.html'
 })
@@ -31,16 +28,19 @@ export class DownloadFormComponent implements OnInit {
   private readonly toast = inject(ToastService);
 
   readonly companyIds = signal<number[]>([]);
-  readonly selectedCompanies = signal<SelectedCompanySummary[]>([]);
+  readonly companies = signal<Company[]>([]);
+  readonly companiesLoading = signal(true);
   readonly competenciaInicial = signal('');
   readonly competenciaFinal = signal('');
   readonly competenciaInicialDate = computed(() => this.parseCompetencia(this.competenciaInicial()));
   readonly competenciaFinalDate = computed(() => this.parseCompetencia(this.competenciaFinal()));
   readonly loading = signal(false);
 
-  readonly selectionLabel = computed(() =>
-    this.companyIds().length === 1 ? '1 empresa selecionada' : `${this.companyIds().length} empresas selecionadas`
-  );
+  readonly selectionLabel = computed(() => {
+    const total = this.companyIds().length;
+    if (total === 0) return 'Nenhuma empresa selecionada';
+    return total === 1 ? '1 empresa selecionada' : `${total} empresas selecionadas`;
+  });
 
   readonly periodoInvalido = computed(
     () =>
@@ -115,36 +115,57 @@ export class DownloadFormComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const storedCompanies = localStorage.getItem('selectedCompanies');
-    const storedIds = localStorage.getItem('selectedCompanyIds');
+    this.recuperarSelecao();
+    this.carregarEmpresas();
+  }
 
-    if (storedCompanies) {
+  onCompaniesChange(ids: number[] | null): void {
+    this.companyIds.set(ids ?? []);
+  }
+
+  /** A lista de Empresas grava a seleção antes de navegar para cá. */
+  private recuperarSelecao(): void {
+    const storedIds = localStorage.getItem('selectedCompanyIds');
+    const storedCompanies = localStorage.getItem('selectedCompanies');
+    let ids: number[] = [];
+
+    if (storedIds) {
       try {
-        const parsed = JSON.parse(storedCompanies) as SelectedCompanySummary[];
-        this.selectedCompanies.set(parsed);
-        this.companyIds.set(parsed.map(c => c.id));
+        ids = JSON.parse(storedIds) as number[];
       } catch {
-        this.selectedCompanies.set([]);
-        this.companyIds.set([]);
+        ids = [];
       }
-    } else if (storedIds) {
+    } else if (storedCompanies) {
       try {
-        const ids = JSON.parse(storedIds) as number[];
-        this.companyIds.set(ids);
-        this.selectedCompanies.set(ids.map(id => ({ id, nome: '', cnpj: '' })));
+        const parsed = JSON.parse(storedCompanies) as { id: number }[];
+        ids = parsed.map(company => company.id);
       } catch {
-        this.companyIds.set([]);
-        this.selectedCompanies.set([]);
+        ids = [];
       }
     }
 
+    this.companyIds.set(ids);
     localStorage.removeItem('selectedCompanyIds');
     localStorage.removeItem('selectedCompanies');
+  }
 
-    if (this.companyIds().length === 0) {
-      this.toast.warn('Nenhuma empresa selecionada.', 'Seleção vazia');
-      this.router.navigate(['/companies']);
-    }
+  private carregarEmpresas(): void {
+    this.companiesLoading.set(true);
+    this.api.listCompanies(1, 1000).subscribe({
+      next: companies => {
+        const ordenadas = [...companies].sort((a, b) =>
+          a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' })
+        );
+        this.companies.set(ordenadas);
+        this.companiesLoading.set(false);
+        const existentes = new Set(ordenadas.map(company => company.id));
+        this.companyIds.update(ids => ids.filter(id => existentes.has(id)));
+      },
+      error: () => {
+        this.companiesLoading.set(false);
+        this.toast.error('Não foi possível carregar as empresas.', 'Falha ao carregar');
+      }
+    });
   }
 
   submit(): void {

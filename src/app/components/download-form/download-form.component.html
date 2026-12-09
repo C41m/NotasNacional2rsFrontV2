@@ -1,33 +1,51 @@
 <div class="page-header">
   <div>
     <h1 class="page-title">Download NFSe</h1>
-    <p class="page-subtitle">Configure o lote a partir das empresas selecionadas</p>
+    <p class="page-subtitle">Escolha as empresas e o período do lote</p>
   </div>
 </div>
 
 <form class="section" style="max-width: 46rem" (ngSubmit)="submit()">
-  <div class="download-selection">
-    <div class="download-selection-head">
-      <i class="pi pi-building"></i>
-      <strong>{{ selectionLabel() }}</strong>
-      <span class="text-muted">— certificado digital de cada empresa</span>
-    </div>
-    <details class="download-selection-details">
-      <summary>Ver empresas</summary>
-      <ul class="download-selection-list">
-        @for (company of selectedCompanies().slice(0, 8); track company.id) {
-          <li>
-            <span class="table-name">{{ company.nome || ('Empresa #' + company.id) }}</span>
-            @if (company.cnpj) {
-              <span class="table-code">{{ formatCnpj(company.cnpj) }}</span>
-            }
-          </li>
-        }
-      </ul>
-      @if (selectedCompanies().length > 8) {
-        <small class="field-hint">+{{ selectedCompanies().length - 8 }} outras empresas</small>
+  <div class="field">
+    <label class="field-label" for="download-empresas">
+      <i class="pi pi-building"></i> Empresas
+    </label>
+    <p-multiselect
+      inputId="download-empresas"
+      name="download-empresas"
+      [options]="companies()"
+      [ngModel]="companyIds()"
+      (ngModelChange)="onCompaniesChange($event)"
+      optionLabel="nome"
+      optionValue="id"
+      [filter]="true"
+      filterBy="nome,cnpj"
+      filterPlaceholder="Buscar por nome ou CNPJ"
+      [virtualScroll]="true"
+      [virtualScrollItemSize]="46"
+      scrollHeight="320px"
+      [maxSelectedLabels]="3"
+      selectedItemsLabel="{0} empresas selecionadas"
+      placeholder="Selecione as empresas"
+      [loading]="companiesLoading()"
+      [showClear]="true"
+      styleClass="w-full"
+      ariaLabel="Empresas para o download"
+    >
+      <ng-template #item let-company>
+        <div class="download-company-option">
+          <span class="table-name">{{ company.nome }}</span>
+          <span class="table-code">{{ formatCnpj(company.cnpj) }}</span>
+        </div>
+      </ng-template>
+    </p-multiselect>
+    <small class="field-hint">
+      @if (companiesLoading()) {
+        Carregando empresas...
+      } @else {
+        {{ companies().length }} empresas disponíveis. A seleção feita na lista de Empresas já vem preenchida.
       }
-    </details>
+    </small>
   </div>
 
   <!-- Tipo de download -->

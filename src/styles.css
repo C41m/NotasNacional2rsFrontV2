@@ -1019,53 +1019,26 @@ html:not(.dark-theme) .segmented button.active {
   flex-wrap: wrap;
 }
 
-/* Download NFSe — resumo da seleção, tipo e ações */
-.download-selection {
-  padding: 0.75rem 1rem;
-  border-radius: 0.75rem;
-  background: var(--app-surface-2);
-  border: 1px solid var(--app-border-strong);
-  margin-bottom: 1.25rem;
-  font-size: 0.875rem;
-}
-
-.download-selection-head {
+/* Download NFSe — seleção, tipo e ações */
+.download-company-option {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.375rem 0.5rem;
-  min-width: 0;
-}
-
-.download-selection-head .pi {
-  color: var(--p-primary-color, #2dd4bf);
-}
-
-.download-selection-details {
-  margin-top: 0.5rem;
-}
-
-.download-selection-details summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--p-primary-color, #2dd4bf);
-}
-
-.download-selection-list {
-  margin: 0.5rem 0 0;
-  padding-left: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.download-selection-list li {
-  display: flex;
-  align-items: baseline;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+  gap: 1rem;
+  width: 100%;
   min-width: 0;
+}
+
+.download-company-option .table-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.download-company-option .table-code {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: var(--app-text-dim);
 }
 
 .download-type-chip {
