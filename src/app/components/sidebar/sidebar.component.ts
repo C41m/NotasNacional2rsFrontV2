@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { BadgeModule } from 'primeng/badge';
 import { filter } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
 import { TicketService } from '../../services/ticket.service';
 
@@ -22,25 +23,18 @@ export interface NavGroup {
 
 const GRUPOS_INTERNOS: NavGroup[] = [
   {
-    label: 'Notas',
+    label: 'Principal',
     items: [
-      { label: 'Visão Geral', path: '/notas/visao-geral', icon: 'pi pi-chart-bar' },
-      { label: 'Notas Salvas', path: '/notas', icon: 'pi pi-file' },
-      { label: 'Empresas', path: '/companies', icon: 'pi pi-building' },
-      { label: 'Download NFSe', path: '/download', icon: 'pi pi-download' },
-      { label: 'Downloads Ativos', path: '/batches', icon: 'pi pi-sync' }
+      { label: 'Visão geral', path: '/notas/visao-geral', icon: 'pi pi-chart-bar' },
+      { label: 'Notas salvas', path: '/notas', icon: 'pi pi-file' },
+      { label: 'Análise fiscal', path: '/analise/empresa', icon: 'pi pi-chart-line' }
     ]
   },
   {
-    label: 'Documentos',
+    label: 'Downloads',
     items: [
-      { label: 'Cofre de documentos', path: '/cofre', icon: 'pi pi-box', adminOnly: true }
-    ]
-  },
-  {
-    label: 'Análises',
-    items: [
-      { label: 'Análise por empresa', path: '/analise/empresa', icon: 'pi pi-chart-line' }
+      { label: 'Baixar NFSe', path: '/download', icon: 'pi pi-download' },
+      { label: 'Em andamento', path: '/batches', icon: 'pi pi-sync' }
     ]
   },
   {
@@ -48,8 +42,15 @@ const GRUPOS_INTERNOS: NavGroup[] = [
     items: [{ label: 'Solicitações', path: '/solicitacoes', icon: 'pi pi-inbox' }]
   },
   {
+    label: 'Documentos',
+    items: [
+      { label: 'Cofre', path: '/cofre', icon: 'pi pi-box', adminOnly: true }
+    ]
+  },
+  {
     label: 'Administração',
     items: [
+      { label: 'Empresas', path: '/companies', icon: 'pi pi-building' },
       { label: 'Usuários', path: '/usuarios', icon: 'pi pi-users' },
       { label: 'Configurações', path: '/configuracoes', icon: 'pi pi-cog', adminOnly: true }
     ]
@@ -79,15 +80,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly tickets = inject(TicketService);
+  private readonly api = inject(ApiService);
   readonly naoLidas = this.tickets.naoLidas;
+  readonly downloadsAtivos = signal(0);
   readonly envLabel = environment.production ? 'Produção' : 'Desenvolvimento';
 
   private contadorTimer: ReturnType<typeof setInterval> | null = null;
   private readonly urlAtual = signal(this.router.url.split('?')[0]);
-
-  private readonly openGroups = signal<Set<string>>(
-    new Set(['Notas', 'Auditoria', 'Análises', 'Atendimento', 'Administração', 'Empresa'])
-  );
 
   readonly groups = computed(() => {
     const role = this.auth.currentUser()?.role;
@@ -103,15 +102,15 @@ export class SidebarComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
-    this.atualizarContador();
+    this.atualizarContadores();
     this.router.events
       .pipe(filter((evento): evento is NavigationEnd => evento instanceof NavigationEnd))
       .subscribe(evento => {
         this.urlAtual.set(evento.urlAfterRedirects.split('?')[0]);
-        this.atualizarContador();
+        this.atualizarContadores();
       });
     // Polling leve: a contagem muda quando a outra parte responde, sem push.
-    this.contadorTimer = setInterval(() => this.atualizarContador(), 60_000);
+    this.contadorTimer = setInterval(() => this.atualizarContadores(), 60_000);
   }
 
   ngOnDestroy(): void {
@@ -120,18 +119,33 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   @HostListener('window:focus')
   onFocus(): void {
-    this.atualizarContador();
+    this.atualizarContadores();
   }
 
-  private atualizarContador(): void {
-    if (this.auth.currentUser()) this.tickets.atualizarContadorNaoLidas();
+  private atualizarContadores(): void {
+    if (!this.auth.currentUser()) return;
+    this.tickets.atualizarContadorNaoLidas();
+    this.atualizarDownloads();
+  }
+
+  private atualizarDownloads(): void {
+    this.api.listActiveBatches().subscribe({
+      next: batches => {
+        const ativos = Object.values(batches).filter(batch => {
+          const status = String(batch?.['status'] ?? '');
+          return status === 'queued' || status === 'processing' || status === 'cancelling';
+        }).length;
+        this.downloadsAtivos.set(ativos);
+      },
+      error: () => this.downloadsAtivos.set(0)
+    });
   }
 
   ehSolicitacoes(path: string): boolean {
     return path === '/solicitacoes';
   }
 
-  /** O acompanhamento de lote vive em /download/:id, mas pertence a "Downloads Ativos". */
+  /** O acompanhamento de lote vive em /download/:id, mas pertence a "Em andamento". */
   isItemActive(path: string): boolean {
     const url = this.urlAtual();
     if (path === '/batches') return url === '/batches' || url.startsWith('/download/');
@@ -151,17 +165,18 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return total === 1 ? '1 solicitação não lida' : `${total} solicitações não lidas`;
   }
 
-  isGroupOpen(label: string): boolean {
-    return this.openGroups().has(label);
+  rotuloDownloads(total: number): string {
+    return total === 1 ? '1 download em andamento' : `${total} downloads em andamento`;
   }
 
-  toggleGroup(label: string): void {
-    const next = new Set(this.openGroups());
-    if (next.has(label)) {
-      next.delete(label);
-    } else {
-      next.add(label);
+  /** Rótulo acessível do item; null remove o atributo e deixa o texto visível. */
+  rotuloItem(item: NavItem): string | null {
+    if (this.ehSolicitacoes(item.path) && this.naoLidas() > 0) {
+      return `Solicitações, ${this.rotuloContador(this.naoLidas())}`;
     }
-    this.openGroups.set(next);
+    if (item.path === '/batches' && this.downloadsAtivos() > 0) {
+      return `Em andamento, ${this.rotuloDownloads(this.downloadsAtivos())}`;
+    }
+    return null;
   }
 }

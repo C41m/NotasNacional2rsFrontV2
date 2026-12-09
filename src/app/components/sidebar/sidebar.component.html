@@ -6,50 +6,37 @@
   <nav class="sidebar-nav" aria-label="Navegação principal">
     @for (group of groups(); track group.label) {
       <div class="sidebar-group">
-        <button
-          type="button"
-          class="sidebar-group-toggle"
-          [attr.aria-expanded]="isGroupOpen(group.label)"
-          [attr.aria-controls]="'group-' + group.label"
-          (click)="toggleGroup(group.label)"
-        >
-          <span>{{ group.label }}</span>
-          <i class="pi pi-chevron-down sidebar-group-chevron" aria-hidden="true"></i>
-        </button>
-        <div
-          class="sidebar-group-panel"
-          [id]="'group-' + group.label"
-          [class.open]="isGroupOpen(group.label)"
-          [attr.aria-hidden]="!isGroupOpen(group.label)"
-        >
-          <div class="sidebar-group-links">
-            @for (item of group.items; track item.path) {
-              <a
-                class="sidebar-link"
-                [routerLink]="item.path"
-                [class.active]="isItemActive(item.path)"
-                [attr.aria-current]="isItemActive(item.path) ? 'page' : null"
-                [tabindex]="isGroupOpen(group.label) ? 0 : -1"
-                [attr.aria-label]="
-                  ehSolicitacoes(item.path) && naoLidas() > 0
-                    ? 'Solicitações, ' + rotuloContador(naoLidas())
-                    : null
-                "
-                (click)="navigate.emit()"
-              >
-                <i [class]="item.icon"></i>
-                <span>{{ item.label }}</span>
-                @if (ehSolicitacoes(item.path) && naoLidas() > 0) {
-                  <p-badge
-                    class="sidebar-badge"
-                    severity="danger"
-                    [value]="badgeValor(naoLidas())"
-                    [attr.title]="rotuloContador(naoLidas())"
-                  />
-                }
-              </a>
-            }
-          </div>
+        <div class="sidebar-group-label">{{ group.label }}</div>
+        <div class="sidebar-group-links">
+          @for (item of group.items; track item.path) {
+            <a
+              class="sidebar-link"
+              [routerLink]="item.path"
+              [class.active]="isItemActive(item.path)"
+              [attr.aria-current]="isItemActive(item.path) ? 'page' : null"
+              [attr.aria-label]="rotuloItem(item)"
+              (click)="navigate.emit()"
+            >
+              <i [class]="item.icon"></i>
+              <span>{{ item.label }}</span>
+              @if (ehSolicitacoes(item.path) && naoLidas() > 0) {
+                <p-badge
+                  class="sidebar-badge"
+                  severity="danger"
+                  [value]="badgeValor(naoLidas())"
+                  [attr.title]="rotuloContador(naoLidas())"
+                />
+              }
+              @if (item.path === '/batches' && downloadsAtivos() > 0) {
+                <p-badge
+                  class="sidebar-badge"
+                  severity="info"
+                  [value]="badgeValor(downloadsAtivos())"
+                  [attr.title]="rotuloDownloads(downloadsAtivos())"
+                />
+              }
+            </a>
+          }
         </div>
       </div>
     }
