@@ -3,14 +3,23 @@
     <div class="sidebar-brand-text">2RS <span>Notas</span></div>
   </div>
 
-  <nav class="sidebar-nav" aria-label="Navegação principal">
+  <nav #nav class="sidebar-nav" aria-label="Navegação principal">
+    <span
+      class="sidebar-active-pill"
+      [class.visible]="pillVisible()"
+      [style.transform]="'translateY(' + pillY() + 'px)'"
+      [style.height.px]="pillH()"
+      aria-hidden="true"
+    ></span>
     @for (group of groups(); track group.label) {
       <div class="sidebar-group">
         <div class="sidebar-group-label">{{ group.label }}</div>
         <div class="sidebar-group-links">
           @for (item of group.items; track item.path) {
             <a
+              #navLink
               class="sidebar-link"
+              [attr.data-path]="item.path"
               [routerLink]="item.path"
               [class.active]="isItemActive(item.path)"
               [attr.aria-current]="isItemActive(item.path) ? 'page' : null"

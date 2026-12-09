@@ -1,5 +1,18 @@
 // src/app/components/sidebar/sidebar.component.ts
-import { Component, HostListener, OnDestroy, OnInit, computed, inject, output, signal } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  HostListener,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  output,
+  signal,
+  viewChild,
+  viewChildren
+} from '@angular/core';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { BadgeModule } from 'primeng/badge';
 import { filter } from 'rxjs';
@@ -73,7 +86,7 @@ const GRUPOS_EMPRESA: NavGroup[] = [
   imports: [RouterLink, BadgeModule],
   templateUrl: './sidebar.component.html'
 })
-export class SidebarComponent implements OnInit, OnDestroy {
+export class SidebarComponent implements OnInit, OnDestroy, AfterViewInit {
   /** Emitido ao navegar — o shell fecha a sidebar no mobile. */
   readonly navigate = output<void>();
 
@@ -88,6 +101,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
   private contadorTimer: ReturnType<typeof setInterval> | null = null;
   private readonly urlAtual = signal(this.router.url.split('?')[0]);
 
+  private readonly navEl = viewChild<ElementRef<HTMLElement>>('nav');
+  private readonly navLinks = viewChildren<ElementRef<HTMLAnchorElement>>('navLink');
+  readonly pillY = signal(0);
+  readonly pillH = signal(0);
+  readonly pillVisible = signal(false);
+
   readonly groups = computed(() => {
     const role = this.auth.currentUser()?.role;
     if (role === 'empresa') return GRUPOS_EMPRESA;
@@ -101,6 +120,15 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return [];
   });
 
+  readonly activePath = computed(() => {
+    for (const group of this.groups()) {
+      for (const item of group.items) {
+        if (this.isItemActive(item.path)) return item.path;
+      }
+    }
+    return null;
+  });
+
   ngOnInit(): void {
     this.atualizarContadores();
     this.router.events
@@ -108,9 +136,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
       .subscribe(evento => {
         this.urlAtual.set(evento.urlAfterRedirects.split('?')[0]);
         this.atualizarContadores();
+        setTimeout(() => this.posicionarPill(), 0);
       });
     // Polling leve: a contagem muda quando a outra parte responde, sem push.
     this.contadorTimer = setInterval(() => this.atualizarContadores(), 60_000);
+  }
+
+  ngAfterViewInit(): void {
+    setTimeout(() => this.posicionarPill(), 0);
   }
 
   ngOnDestroy(): void {
@@ -120,6 +153,11 @@ export class SidebarComponent implements OnInit, OnDestroy {
   @HostListener('window:focus')
   onFocus(): void {
     this.atualizarContadores();
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    this.posicionarPill();
   }
 
   private atualizarContadores(): void {
@@ -139,6 +177,32 @@ export class SidebarComponent implements OnInit, OnDestroy {
       },
       error: () => this.downloadsAtivos.set(0)
     });
+  }
+
+  /** Posiciona o pill do item ativo; a transição CSS cuida do deslize. */
+  private posicionarPill(): void {
+    const nav = this.navEl()?.nativeElement;
+    const path = this.activePath();
+    if (!nav || !path) {
+      this.pillVisible.set(false);
+      return;
+    }
+
+    const link = this.navLinks()
+      .map(ref => ref.nativeElement)
+      .find(el => el.dataset['path'] === path);
+    if (!link) {
+      this.pillVisible.set(false);
+      return;
+    }
+
+    const navRect = nav.getBoundingClientRect();
+    const linkRect = link.getBoundingClientRect();
+    if (linkRect.height === 0) return;
+
+    this.pillY.set(linkRect.top - navRect.top + nav.scrollTop);
+    this.pillH.set(linkRect.height);
+    this.pillVisible.set(true);
   }
 
   ehSolicitacoes(path: string): boolean {
