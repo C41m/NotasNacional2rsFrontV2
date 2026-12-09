@@ -989,11 +989,6 @@ html:not(.dark-theme) .segmented button.active {
   background-color: color-mix(in srgb, var(--p-primary-color, #2dd4bf) 6%, transparent);
 }
 
-.table-wrap .p-datatable-tbody > tr.selectable,
-.table-wrap .p-table-tbody > tr.selectable {
-  cursor: pointer;
-}
-
 .table-wrap .p-datatable-tbody > tr.selected,
 .table-wrap .p-table-tbody > tr.selected {
   background-color: color-mix(in srgb, var(--p-primary-color, #2dd4bf) 12%, transparent);

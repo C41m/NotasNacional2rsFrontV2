@@ -162,11 +162,7 @@
       </ng-template>
 
       <ng-template #body let-company>
-        <tr
-          [class.selectable]="isCertValid(company)"
-          [class.selected]="isSelected(company.id)"
-          (click)="onRowClick(company, $event)"
-        >
+        <tr [class.selected]="isSelected(company.id)">
           <td>
             <p-checkbox
               [binary]="true"

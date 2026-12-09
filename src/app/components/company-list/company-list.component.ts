@@ -230,19 +230,6 @@ export class CompanyListComponent implements OnInit {
     this.selectedIds.set(next);
   }
 
-  onRowClick(company: Company, event: MouseEvent): void {
-    if (!this.isCertValid(company)) return;
-    const target = event.target as HTMLElement | null;
-    if (
-      target?.closest(
-        'button, a, input, select, textarea, p-checkbox, .p-button, .table-actions'
-      )
-    ) {
-      return;
-    }
-    this.toggleSelection(company, !this.isSelected(company.id));
-  }
-
   allSelectableSelected(): boolean {
     const selectable = this.selectableIds();
     return selectable.length > 0 && selectable.every(id => this.selectedIds().has(id));
