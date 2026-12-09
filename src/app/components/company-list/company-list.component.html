@@ -151,13 +151,13 @@
     >
       <ng-template #header>
         <tr>
-          <th class="col-check"></th>
-          <th class="col-id col-center">ID Domínio</th>
-          <th pSortableColumn="nome" class="col-empresa col-left">Empresa <p-sorticon field="nome" /></th>
-          <th pSortableColumn="cnpj" class="col-cnpj col-center">CNPJ <p-sorticon field="cnpj" /></th>
-          <th class="col-acesso col-center">Acesso</th>
-          <th pSortableColumn="validade_cert" class="col-cert col-center">Certificado <p-sorticon field="validade_cert" /></th>
-          <th class="col-acao col-center">Ações</th>
+          <th scope="col" class="col-check"><span class="sr-only">Selecionar</span></th>
+          <th scope="col" class="col-id col-center">ID Domínio</th>
+          <th scope="col" pSortableColumn="nome" class="col-empresa col-left">Empresa <p-sorticon field="nome" /></th>
+          <th scope="col" pSortableColumn="cnpj" class="col-cnpj col-center">CNPJ <p-sorticon field="cnpj" /></th>
+          <th scope="col" class="col-acesso col-center">Acesso</th>
+          <th scope="col" pSortableColumn="validade_cert" class="col-cert col-center">Certificado <p-sorticon field="validade_cert" /></th>
+          <th scope="col" class="col-acao col-center">Ações</th>
         </tr>
       </ng-template>
 

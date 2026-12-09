@@ -643,7 +643,8 @@
 
 .p-tag.status-critico {
   background: color-mix(in srgb, var(--ink-autoinfracao) 16%, transparent);
-  color: var(--ink-autoinfracao);
+  /* #e0654f sobre o fundo translúcido dava 4,25:1 em texto de 11px. */
+  color: #f08a78;
   border: 1px solid color-mix(in srgb, var(--ink-autoinfracao) 34%, transparent);
 }
 
@@ -682,7 +683,7 @@ html.dark-theme .secao-ledger .p-tag.status-atencao {
 
 html.dark-theme .secao-ledger .p-tag.status-critico {
   background: color-mix(in srgb, var(--ink-autoinfracao) 16%, transparent);
-  color: var(--ink-autoinfracao);
+  color: #f08a78;
   border-color: color-mix(in srgb, var(--ink-autoinfracao) 34%, transparent);
 }
 
