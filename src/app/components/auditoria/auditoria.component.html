@@ -28,6 +28,7 @@
         [rounded]="true"
         size="small"
         severity="secondary"
+        ariaLabel="Competência anterior"
         pTooltip="Competência anterior"
         tooltipPosition="top"
         [disabled]="loading()"
@@ -54,6 +55,7 @@
         [rounded]="true"
         size="small"
         severity="secondary"
+        ariaLabel="Próxima competência"
         pTooltip="Próxima competência"
         tooltipPosition="top"
         [disabled]="loading()"
@@ -212,8 +214,8 @@
             label="Limpar busca"
             icon="pi pi-times"
             severity="secondary"
-            [outlined]="true"
             (onClick)="search.set('')"
+            [text]="true"
           />
         </div>
       </div>

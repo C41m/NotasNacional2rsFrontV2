@@ -280,14 +280,14 @@
                 <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
                 <h3>Não foi possível carregar as empresas</h3>
                 <p>Verifique a conexão/back-end e tente novamente. A lista não está vazia — ela apenas não carregou.</p>
-                <p-button label="Tentar novamente" icon="pi pi-refresh" [outlined]="true" (onClick)="loadCompanies()" />
+                <p-button label="Tentar novamente" icon="pi pi-refresh" [outlined]="true" (onClick)="loadCompanies()" size="small" />
               </div>
             } @else if (hasActiveFilter()) {
               <div class="empty-state">
                 <i class="pi pi-building" aria-hidden="true"></i>
                 <h3>Nenhuma empresa encontrada</h3>
                 <p>Nenhuma empresa corresponde à busca ou ao filtro de certificado.</p>
-                <p-button label="Limpar busca e filtro" icon="pi pi-times" (onClick)="clearFilters()" />
+                <p-button label="Limpar busca e filtro" icon="pi pi-times" (onClick)="clearFilters()" severity="secondary" [text]="true" />
               </div>
             } @else {
               <div class="empty-state">

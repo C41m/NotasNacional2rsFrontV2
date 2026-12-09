@@ -22,8 +22,8 @@
     label="Voltar"
     icon="pi pi-arrow-left"
     severity="secondary"
-    [outlined]="true"
     routerLink="/batches"
+    [text]="true"
   />
 </div>
 
@@ -195,6 +195,7 @@
           icon="pi pi-refresh"
           size="small"
           (onClick)="retry()"
+          [outlined]="true"
         />
       </div>
     </div>
@@ -331,7 +332,7 @@
           label="Baixar XLSX Relatório"
           icon="pi pi-file-excel"
           size="small"
-          severity="secondary"
+          severity="success"
           [outlined]="true"
           (onClick)="downloadRelatorioXlsx()"
           pTooltip="Planilha com 2 abas: RESUMO (totais por empresa/tipo) e DETALHAMENTO (todas as notas)"

@@ -395,7 +395,7 @@
         aria-label="Anexar arquivos à solicitação"
       />
       <div class="sol-anexar">
-        <p-button label="Anexar arquivo" icon="pi pi-paperclip" [text]="true" (onClick)="abrirArquivos()" />
+        <p-button label="Anexar arquivo" icon="pi pi-paperclip" [text]="true" (onClick)="abrirArquivos()" severity="secondary" />
         @if (arquivos.length) {
           <ul class="sol-arquivos-lista">
             @for (arquivo of arquivos; track $index) {
@@ -420,7 +420,7 @@
           [loading]="enviando()"
           (onClick)="enviar()"
         />
-        <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="nova()" />
+        <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="nova()" icon="pi pi-times" />
       </div>
     </fieldset>
   </section>
@@ -463,7 +463,7 @@
       ariaLabel="Filtrar por status"
       placeholder="Todos os status"
     />
-    <p-button label="Filtrar" icon="pi pi-filter" (onClick)="aplicarFiltros()" />
+    <p-button label="Filtrar" icon="pi pi-filter" (onClick)="aplicarFiltros()" size="small" />
   </div>
 
   <!-- A tabela fica sempre no DOM: com [lazy], destruir/recriar o p-table

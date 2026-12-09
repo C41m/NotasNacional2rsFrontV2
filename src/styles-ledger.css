@@ -447,6 +447,12 @@
   letter-spacing: 0.08em;
 }
 
+/* Estado inválido do PrimeNG usa #a1a1aa sobre #3f3f46 (4,07:1). */
+.competencia input.ng-invalid,
+.competencia input.p-invalid {
+  color: #f4f4f5;
+}
+
 .competencia-nav {
   display: flex;
   gap: 0.25rem;

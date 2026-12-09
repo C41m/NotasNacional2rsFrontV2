@@ -241,7 +241,7 @@
                 <i class="pi pi-filter-slash"></i>
                 <h3>Nenhuma nota encontrada</h3>
                 <p>Nenhuma nota corresponde aos filtros aplicados.</p>
-                <p-button label="Limpar filtros" icon="pi pi-filter-slash" severity="secondary" [outlined]="true" (onClick)="clearFilters()" />
+                <p-button label="Limpar filtros" icon="pi pi-filter-slash" severity="secondary" (onClick)="clearFilters()" [text]="true" size="small" />
               </div>
             } @else {
               <div class="empty-state">
@@ -304,7 +304,7 @@
           <span class="section-subtitle">Chave de acesso</span>
           <div class="inline-gap" style="flex-wrap: wrap">
             <span class="doc-ref mono" style="word-break: break-all">{{ d.chave_acesso }}</span>
-            <p-button label="Copiar" icon="pi pi-copy" size="small" [text]="true" (onClick)="copyChave(d.chave_acesso)" />
+            <p-button label="Copiar" icon="pi pi-copy" size="small" [text]="true" (onClick)="copyChave(d.chave_acesso)" severity="secondary" />
           </div>
         </div>
       }

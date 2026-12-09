@@ -7,11 +7,12 @@
     <p-button
         label="Atualizar"
         pTooltip="Atualizar lista"
-      [icon]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-refresh'"
-      severity="secondary"
-      [outlined]="true"
-      [disabled]="loading()"
-      (onClick)="loadBatches()"
+        [icon]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-refresh'"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="loading()"
+        (onClick)="loadBatches()"
+        size="small"
     />
     <p-button label="Novo Download" icon="pi pi-plus" routerLink="/download" />
   </div>

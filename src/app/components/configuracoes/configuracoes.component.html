@@ -67,6 +67,8 @@
           icon="pi pi-refresh"
           [loading]="testandoSalvo()"
           (onClick)="testarSalvo()"
+          severity="secondary"
+          [outlined]="true"
         />
         <p-button
           label="Reconfigurar"
@@ -79,9 +81,9 @@
           label="Desconectar"
           icon="pi pi-times"
           severity="danger"
-          [text]="true"
           [loading]="desconectando()"
           (onClick)="desconectar()"
+          [outlined]="true"
         />
       </div>
     } @else {

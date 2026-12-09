@@ -1,7 +1,7 @@
 <div class="detalhe-container">
   <div class="page-header det-header">
   <div>
-    <p-button label="Voltar" icon="pi pi-arrow-left" [text]="true" (onClick)="voltar()" />
+    <p-button label="Voltar" icon="pi pi-arrow-left" [text]="true" (onClick)="voltar()" severity="secondary" />
     <div class="det-title-row">
       <h1 class="page-title">{{ detalhe()?.assunto || 'Solicitação' }}</h1>
       @if (detalhe(); as item) {
@@ -196,7 +196,7 @@
       aria-label="Anexar arquivos"
     />
     <div class="det-anexar">
-      <p-button label="Anexar arquivo" icon="pi pi-paperclip" [text]="true" (onClick)="abrirArquivos()" />
+      <p-button label="Anexar arquivo" icon="pi pi-paperclip" [text]="true" (onClick)="abrirArquivos()" severity="secondary" />
       @if (arquivos().length) {
         <ul class="det-arquivos-lista">
           @for (arquivo of arquivos(); track $index) {

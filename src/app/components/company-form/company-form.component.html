@@ -155,7 +155,7 @@
     <div class="row-between">
       <p-button
         label="Cancelar"
-        icon="pi pi-arrow-left"
+        icon="pi pi-times"
         severity="secondary"
         [text]="true"
         routerLink="/companies"
@@ -199,6 +199,7 @@
           [icon]="senhaCopiada() ? 'pi pi-check' : 'pi pi-copy'"
           size="small"
           [text]="true"
+          severity="secondary"
           (onClick)="copiarSenhaAcesso()"
         />
       </div>

@@ -15,7 +15,7 @@
     </div>
   } @else if (erro()) {
     <p class="acesso-erro" role="alert">{{ erro() }}</p>
-    <p-button label="Tentar novamente" icon="pi pi-refresh" [outlined]="true" (onClick)="recarregar()" />
+    <p-button label="Tentar novamente" icon="pi pi-refresh" [outlined]="true" (onClick)="recarregar()" size="small" />
   } @else if (empresa(); as empresaAtual) {
     <p class="acesso-empresa">{{ empresaAtual.nome }}</p>
     <p class="acesso-login">
@@ -56,6 +56,7 @@
                 [icon]="copiado() ? 'pi pi-check' : 'pi pi-copy'"
                 size="small"
                 [text]="true"
+                severity="secondary"
                 (onClick)="copiarSenhaAcesso()"
               />
             </div>

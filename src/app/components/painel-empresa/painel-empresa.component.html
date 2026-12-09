@@ -40,6 +40,7 @@
       size="small"
       [outlined]="true"
       (onClick)="abrirSolicitacoes()"
+      severity="secondary"
     />
   </div>
 }
@@ -255,10 +256,10 @@
             label="Limpar"
             icon="pi pi-filter-slash"
             severity="secondary"
-            [outlined]="true"
             size="small"
             [disabled]="notasLoading()"
             (onClick)="limparFiltrosNotas()"
+            [text]="true"
           />
           <p-button
             label="Aplicar"
@@ -360,7 +361,7 @@
                 <i class="pi pi-search" aria-hidden="true"></i>
                 <h3>Nenhuma nota encontrada</h3>
                 <p>Ajuste os filtros ou limpe a busca para ver outras competências.</p>
-                <p-button label="Limpar filtros" icon="pi pi-filter-slash" [outlined]="true" (onClick)="limparFiltrosNotas()" />
+                <p-button label="Limpar filtros" icon="pi pi-filter-slash" (onClick)="limparFiltrosNotas()" severity="secondary" [text]="true" size="small" />
               </div>
             </td>
           </tr>
@@ -374,7 +375,7 @@
       <h2 class="panel-titulo">Documentos fiscais</h2>
       <div class="panel-erro">
         <span>Não foi possível carregar os documentos.</span>
-        <p-button label="Tentar novamente" size="small" [text]="true" (onClick)="carregar()" />
+        <p-button label="Tentar novamente" size="small" (onClick)="carregar()" [outlined]="true" />
       </div>
     </section>
   } @else if (documentosOutros().length) {

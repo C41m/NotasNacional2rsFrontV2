@@ -154,14 +154,14 @@
                 <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
                 <h3>Não foi possível carregar os usuários</h3>
                 <p>Verifique a conexão com o back-end e tente novamente. A lista não está vazia — ela apenas não carregou.</p>
-                <p-button label="Tentar novamente" icon="pi pi-refresh" [outlined]="true" (onClick)="carregar()" />
+                <p-button label="Tentar novamente" icon="pi pi-refresh" [outlined]="true" (onClick)="carregar()" size="small" />
               </div>
             } @else if (busca()) {
               <div class="empty-state">
                 <i class="pi pi-users" aria-hidden="true"></i>
                 <h3>Nenhum usuário encontrado</h3>
                 <p>Nenhum usuário interno corresponde à busca.</p>
-                <p-button label="Limpar busca" icon="pi pi-times" (onClick)="limparBusca()" />
+                <p-button label="Limpar busca" icon="pi pi-times" (onClick)="limparBusca()" severity="secondary" [text]="true" />
               </div>
             } @else {
               <div class="empty-state">
@@ -292,14 +292,14 @@
                       <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
                       <h3>Não foi possível carregar as empresas</h3>
                       <p>Verifique a conexão com o back-end e tente novamente.</p>
-                      <p-button label="Tentar novamente" icon="pi pi-refresh" [outlined]="true" (onClick)="carregarClientes()" />
+                      <p-button label="Tentar novamente" icon="pi pi-refresh" [outlined]="true" (onClick)="carregarClientes()" size="small" />
                     </div>
                   } @else if (buscaClientes()) {
                     <div class="empty-state">
                       <i class="pi pi-building" aria-hidden="true"></i>
                       <h3>Nenhuma empresa encontrada</h3>
                       <p>Nenhuma empresa corresponde à busca.</p>
-                      <p-button label="Limpar busca" icon="pi pi-times" (onClick)="limparBuscaClientes()" />
+                      <p-button label="Limpar busca" icon="pi pi-times" (onClick)="limparBuscaClientes()" severity="secondary" [text]="true" />
                     </div>
                   } @else {
                     <div class="empty-state">
@@ -507,8 +507,8 @@
       />
     </div>
     <div class="row-between">
-      <p-button label="Fechar" severity="secondary" [text]="true" (onClick)="fecharSenha(false)" />
-      <p-button label="Copiar senha" icon="pi pi-copy" (onClick)="copiarSenha()" />
+      <p-button label="Fechar" severity="secondary" [text]="true" (onClick)="fecharSenha(false)" icon="pi pi-times" />
+      <p-button label="Copiar senha" icon="pi pi-copy" (onClick)="copiarSenha()" severity="secondary" [text]="true" />
     </div>
   </div>
 </p-dialog>
