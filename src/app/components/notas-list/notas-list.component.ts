@@ -20,6 +20,7 @@ import { ToastService } from '../../services/toast.service';
 import { Company } from '../../models/company.model';
 import { NotaDetalhe, NotaResumo, notaRoleLabel } from '../../models/nota.model';
 import { formatCnpj, formatCurrency, formatDate, formatMesAno, formatMesAnoNum } from '../../shared/format';
+import { UpdatingStripComponent } from '../../shared/updating-strip/updating-strip.component';
 import { Subject, takeUntil } from 'rxjs';
 
 interface LazyEvent {
@@ -46,7 +47,8 @@ interface LazyEvent {
     InputIconModule,
     TooltipModule,
     DialogModule,
-    MessageModule
+    MessageModule,
+    UpdatingStripComponent
   ],
   templateUrl: './notas-list.component.html'
 })
@@ -57,6 +59,7 @@ export class NotasListComponent implements OnInit {
 
   readonly notas = signal<NotaResumo[]>([]);
   readonly loading = signal(true);
+  readonly atualizando = computed(() => this.loading() && this.notas().length > 0);
   readonly error = signal('');
   readonly total = signal(0);
   readonly first = signal(0);

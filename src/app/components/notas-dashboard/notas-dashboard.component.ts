@@ -27,6 +27,7 @@ import {
   topEmpresasOptions,
 } from './notas-dashboard.charts';
 import { formatCnpj, formatMesAno } from '../../shared/format';
+import { UpdatingStripComponent } from '../../shared/updating-strip/updating-strip.component';
 import { Subject, takeUntil } from 'rxjs';
 
 @Component({
@@ -44,7 +45,8 @@ import { Subject, takeUntil } from 'rxjs';
     SkeletonModule,
     TagModule,
     TooltipModule,
-    MessageModule
+    MessageModule,
+    UpdatingStripComponent
   ],
   templateUrl: './notas-dashboard.component.html'
 })
@@ -57,6 +59,7 @@ export class NotasDashboardComponent implements OnInit {
   readonly series = signal<NotasSerieItem[]>([]);
   readonly empresas = signal<NotasEmpresaRanking[]>([]);
   readonly loading = signal(true);
+  readonly atualizando = computed(() => this.loading() && this.resumo() !== null);
   readonly error = signal('');
   readonly seriesError = signal('');
   readonly empresasError = signal('');

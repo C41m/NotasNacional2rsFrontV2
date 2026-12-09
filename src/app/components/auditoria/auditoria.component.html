@@ -10,15 +10,9 @@
 
   <!-- Competência: input mascarado + navegação, não datepicker.
        O backend só aceita YYYY-MM e o usuário pensa em "set/2026". -->
-  @if (loading()) {
-  <div class="updating-strip" role="status" aria-live="polite">
-    <i class="pi pi-spin pi-spinner updating-spin" aria-hidden="true"></i>
-    <div class="updating-text">
-      <strong>Atualizando dados…</strong>
-      <span>Aguarde — os filtros ficam travados durante a consulta.</span>
-    </div>
-  </div>
-}
+  @if (atualizando()) {
+    <app-updating-strip />
+  }
 
 <div class="competencia no-print">
     <div class="competencia-nav">
@@ -89,7 +83,7 @@
   </div>
 }
 
-@if (loading()) {
+@if (loading() && kpis().total_empresas === 0) {
   <div class="trilha" style="margin-bottom: 1.5rem">
     <div class="stack-sm">
       <p-skeleton width="30%" height="2rem" />

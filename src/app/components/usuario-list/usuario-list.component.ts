@@ -22,6 +22,7 @@ import { UsuarioInterno, UsuarioUpdate } from '../../models/user.model';
 import { Company } from '../../models/company.model';
 import { formatCnpj, formatDateTime } from '../../shared/format';
 import { AcessoClienteDialogComponent } from '../acesso-cliente-dialog/acesso-cliente-dialog.component';
+import { UpdatingStripComponent } from '../../shared/updating-strip/updating-strip.component';
 
 @Component({
   selector: 'app-usuario-list',
@@ -39,7 +40,8 @@ import { AcessoClienteDialogComponent } from '../acesso-cliente-dialog/acesso-cl
     TagModule,
     ToggleButtonModule,
     TooltipModule,
-    AcessoClienteDialogComponent
+    AcessoClienteDialogComponent,
+    UpdatingStripComponent
   ],
   templateUrl: './usuario-list.component.html',
   styleUrl: './usuario-list.component.css'
@@ -69,6 +71,10 @@ export class UsuarioListComponent implements OnInit {
 
   readonly usuarios = signal<UsuarioInterno[]>([]);
   readonly loading = signal(true);
+  readonly atualizandoUsuarios = computed(() => this.loading() && this.usuarios().length > 0);
+  readonly atualizandoClientes = computed(
+    () => this.clientesLoading() && this.clientes().length > 0
+  );
   readonly loadError = signal(false);
   readonly busca = signal('');
 

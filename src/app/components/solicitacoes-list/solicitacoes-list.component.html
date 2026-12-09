@@ -426,8 +426,16 @@
   </section>
 }
 
+@if (atualizando()) {
+  <app-updating-strip />
+}
+
 <section class="section sol-section">
-  <div class="sol-filtros">
+  <div
+    class="sol-filtros"
+    [class.locked]="loading()"
+    [attr.inert]="loading() ? '' : null"
+  >
     <p-iconfield class="sol-busca">
       <p-inputicon class="pi pi-search" />
       <input
@@ -485,7 +493,6 @@
           [rows]="rows()"
           [first]="first()"
           [totalRecords]="total()"
-          [loading]="loading()"
           [rowsPerPageOptions]="[10, 20, 50, 100]"
           [showCurrentPageReport]="true"
           currentPageReportTemplate="{first}–{last} de {totalRecords}"
@@ -532,7 +539,17 @@
           </ng-template>
           <ng-template #emptymessage>
             <tr>
-              <td [attr.colspan]="podeCriar() ? 6 : 7" class="sol-vazio">Nenhuma solicitação encontrada.</td>
+              <td [attr.colspan]="podeCriar() ? 6 : 7" class="sol-vazio">
+                @if (loading()) {
+                  <div class="stack-sm" aria-busy="true">
+                    @for (row of [1, 2, 3, 4, 5]; track row) {
+                      <p-skeleton width="100%" height="2.5rem" />
+                    }
+                  </div>
+                } @else {
+                  Nenhuma solicitação encontrada.
+                }
+              </td>
             </tr>
           </ng-template>
         </p-table>

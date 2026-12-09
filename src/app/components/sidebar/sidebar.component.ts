@@ -167,6 +167,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   private atualizarDownloads(): void {
+    // Download em lote é área interna; o portal do cliente não tem esse badge.
+    const role = this.auth.currentUser()?.role;
+    if (role !== 'admin' && role !== 'funcionario') {
+      this.downloadsAtivos.set(0);
+      return;
+    }
     this.api.listActiveBatches().subscribe({
       next: batches => {
         const ativos = Object.values(batches).filter(batch => {

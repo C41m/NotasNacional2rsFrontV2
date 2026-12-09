@@ -31,6 +31,7 @@ import {
   TipoDocumento
 } from '../../models/documento-fiscal.model';
 import { formatCnpj, formatDate, formatMesAno } from '../../shared/format';
+import { UpdatingStripComponent } from '../../shared/updating-strip/updating-strip.component';
 import { Subject, takeUntil } from 'rxjs';
 
 interface LazyEvent {
@@ -55,7 +56,8 @@ interface LazyEvent {
     TooltipModule,
     DialogModule,
     MessageModule,
-    ConfirmDialogModule
+    ConfirmDialogModule,
+    UpdatingStripComponent
   ],
   templateUrl: './documentos-fiscais.component.html'
 })
@@ -67,6 +69,7 @@ export class DocumentosFiscaisComponent implements OnInit {
   // ── Dados ───────────────────────────────────────────────────────
   readonly docs = signal<DocumentoFiscalResumo[]>([]);
   readonly loading = signal(true);
+  readonly atualizando = computed(() => this.loading() && this.docs().length > 0);
   readonly error = signal('');
 
   // ── Paginação (do servidor) ─────────────────────────────────────

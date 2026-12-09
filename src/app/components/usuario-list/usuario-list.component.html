@@ -20,8 +20,16 @@
 
   <p-tabpanels>
     <p-tabpanel value="internos">
+      @if (atualizandoUsuarios()) {
+        <app-updating-strip />
+      }
       <section class="section secao-ledger">
-  <div class="row-between" style="margin-bottom: 1.25rem">
+  <div
+    class="row-between"
+    style="margin-bottom: 1.25rem"
+    [class.locked]="loading()"
+    [attr.inert]="loading() ? '' : null"
+  >
     <p-iconfield class="toolbar-search">
       <p-inputicon class="pi pi-search" />
       <input
@@ -60,7 +68,6 @@
       [showCurrentPageReport]="true"
       currentPageReportTemplate="Mostrando {first}–{last} de {totalRecords} registros"
       paginatorDropdownAppendTo="body"
-      [loading]="loading()"
       [sortField]="'nome'"
       [sortOrder]="1"
       [tableStyle]="{ 'min-width': '58rem' }"
@@ -182,8 +189,16 @@
     </p-tabpanel>
 
     <p-tabpanel value="clientes">
+      @if (atualizandoClientes()) {
+        <app-updating-strip />
+      }
       <section class="section secao-ledger">
-        <div class="row-between" style="margin-bottom: 1.25rem">
+        <div
+          class="row-between"
+          style="margin-bottom: 1.25rem"
+          [class.locked]="clientesLoading()"
+          [attr.inert]="clientesLoading() ? '' : null"
+        >
           <p-iconfield class="toolbar-search">
             <p-inputicon class="pi pi-search" />
             <input
@@ -222,7 +237,6 @@
             [showCurrentPageReport]="true"
             currentPageReportTemplate="Mostrando {first}–{last} de {totalRecords} registros"
             paginatorDropdownAppendTo="body"
-            [loading]="clientesLoading()"
             [sortField]="'nome'"
             [sortOrder]="1"
             [tableStyle]="{ 'min-width': '52rem' }"

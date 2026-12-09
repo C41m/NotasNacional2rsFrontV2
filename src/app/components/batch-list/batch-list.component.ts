@@ -9,6 +9,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
 import { ApiService } from '../../services/api.service';
 import { ToastService } from '../../services/toast.service';
+import { UpdatingStripComponent } from '../../shared/updating-strip/updating-strip.component';
 import { formatDateTime } from '../../shared/format';
 
 type BatchState = 'queued' | 'processing' | 'cancelling' | 'cancelled' | 'success' | 'failed';
@@ -32,6 +33,7 @@ interface BatchItem {
     TableModule,
     ButtonModule,
     TagModule,
+    UpdatingStripComponent,
     SkeletonModule,
     TooltipModule
   ],
@@ -44,6 +46,7 @@ export class BatchListComponent implements OnInit, OnDestroy {
 
   readonly batches = signal<BatchItem[]>([]);
   readonly loading = signal(true);
+  readonly atualizando = computed(() => this.loading() && this.batches().length > 0);
   readonly error = signal('');
   readonly cancelingId = signal<string | null>(null);
 

@@ -34,6 +34,7 @@ import {
   opcoesMini,
   opcoesSpark
 } from './painel.charts';
+import { UpdatingStripComponent } from '../../shared/updating-strip/updating-strip.component';
 
 @Component({
   selector: 'app-painel-empresa',
@@ -49,7 +50,8 @@ import {
     SkeletonModule,
     TableModule,
     TagModule,
-    ChartModule
+    ChartModule,
+    UpdatingStripComponent
   ],
   templateUrl: './painel-empresa.component.html',
   styleUrl: './painel-empresa.component.css'
@@ -62,6 +64,7 @@ export class PainelEmpresaComponent implements OnInit {
 
   readonly auth = inject(AuthService);
   readonly loading = signal(true);
+  readonly atualizando = computed(() => this.loading() && this.resumo() !== null);
   /** Falha isolada por bloco: um erro não apaga o painel inteiro. */
   readonly erros = signal<Record<string, boolean>>({});
   readonly resumo = signal<PainelResumo | null>(null);
@@ -72,6 +75,9 @@ export class PainelEmpresaComponent implements OnInit {
   readonly notasSortField = signal('competencia');
   readonly notasSortOrder = signal(-1);
   readonly notasLoading = signal(true);
+  readonly atualizandoNotas = computed(
+    () => this.notasLoading() && this.notas().length > 0
+  );
   readonly notasErro = signal(false);
   readonly busca = signal('');
   /** Competência global: comanda indicadores, gráficos e tabela. */
@@ -106,6 +112,7 @@ export class PainelEmpresaComponent implements OnInit {
   readonly sparkNotas = signal<ChartData<'line'> | null>(null);
   readonly sparkServicos = signal<ChartData<'line'> | null>(null);
   readonly sparkIss = signal<ChartData<'line'> | null>(null);
+  readonly sparkAcumuladas = signal<ChartData<'line'> | null>(null);
 
   constructor() {
     // Os gráficos usam cores resolvidas dos tokens; refazê-los no troca de tema
@@ -120,8 +127,9 @@ export class PainelEmpresaComponent implements OnInit {
       this.servicosChart.set(buildValorChart(series, 'valor_servico', 'Valor dos serviços', ate));
       this.issEfetivoChart.set(buildIssEfetivoChart(series, ate));
       this.sparkNotas.set(buildSpark(series, 'total_notas', 'primaria', ate));
-      this.sparkServicos.set(buildSpark(series, 'valor_servico', 'primaria', ate));
+      this.sparkServicos.set(buildSpark(series, 'valor_servico', 'terciaria', ate));
       this.sparkIss.set(buildSpark(series, 'valor_iss', 'secundaria', ate));
+      this.sparkAcumuladas.set(buildSpark(series, 'total_notas', 'neutra', ate));
       this.opcoes.set(opcoesMini());
       this.opcoesSpark.set(opcoesSpark());
     });
@@ -396,7 +404,12 @@ export class PainelEmpresaComponent implements OnInit {
   }
 
   classeDelta(valor: number | null): string {
-    if (valor === null || valor === 0) return 'kpi-delta-neutro';
+    if (valor === null || Math.abs(valor) < 0.0005) return 'kpi-delta-neutro';
     return valor > 0 ? 'kpi-delta-positivo' : 'kpi-delta-negativo';
+  }
+
+  iconeDelta(valor: number | null): string {
+    if (valor === null || Math.abs(valor) < 0.0005) return 'pi-minus';
+    return valor > 0 ? 'pi-arrow-up' : 'pi-arrow-down';
   }
 }

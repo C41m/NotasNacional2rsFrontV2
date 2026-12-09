@@ -19,106 +19,8 @@
      Barra compacta: selects nativos em vez de filtros em diálogo.
      O volume de documentos é baixo (6 linhas hoje), então sobrepor a
      tabela com um drawer custaria mais do que ajuda. -->
-@if (loading()) {
-  <div class="updating-strip" role="status" aria-live="polite">
-    <i class="pi pi-spin pi-spinner updating-spin" aria-hidden="true"></i>
-    <div class="updating-text">
-      <strong>Atualizando dados…</strong>
-      <span>Aguarde — os filtros ficam travados durante a consulta.</span>
-    </div>
-  </div>
-}
-
-<div class="filtros" style="margin-bottom: 1rem">
-  <div class="field">
-    <label class="field-label" for="f-empresa">Empresa</label>
-    <p-select
-      inputId="f-empresa"
-      [options]="empresas()"
-      [ngModel]="empresaId()"
-      (ngModelChange)="empresaId.set($event)"
-      optionLabel="nome"
-      optionValue="id"
-      [showClear]="true"
-      [filter]="true"
-      filterBy="nome"
-      [virtualScroll]="true"
-      [virtualScrollItemSize]="46"
-      placeholder="Todas as empresas"
-      styleClass="w-full"
-      filterPlaceholder="Buscar empresa…"
-      [disabled]="loading()"
-    />
-  </div>
-
-  <div class="field">
-    <label class="field-label" for="f-tipo">Tipo</label>
-    <p-select
-      inputId="f-tipo"
-      [options]="typeOptions"
-      [ngModel]="tipo()"
-      (ngModelChange)="tipo.set($event)"
-      optionLabel="label"
-      optionValue="value"
-      [showClear]="true"
-      placeholder="Todos os tipos"
-      styleClass="w-full"
-      [disabled]="loading()"
-    />
-  </div>
-
-  <div class="field">
-    <label class="field-label" for="f-periodo">Competência</label>
-    <input
-      pInputText
-      id="f-periodo"
-      class="mono"
-      inputmode="numeric"
-      maxlength="7"
-      placeholder="AAAA-MM"
-      [ngModel]="periodo()"
-      (ngModelChange)="onPeriodoInput($event)"
-      style="text-align: center"
-      [disabled]="loading()"
-    />
-  </div>
-
-  <div class="field">
-    <span class="field-label">Ativos</span>
-    <div class="filtros-acoes">
-      <p-togglebutton
-        [ngModel]="somenteAtivos()"
-        (ngModelChange)="toggleAtivos()"
-        onLabel="Somente ativos"
-        offLabel="Inclui inativos"
-        onIcon="pi pi-check"
-        offIcon="pi pi-ban"
-        [disabled]="loading()"
-      />
-    </div>
-  </div>
-</div>
-
-@if (temFiltro()) {
-  <div
-    class="row-between"
-    style="margin-bottom: 1rem; padding: 0.625rem 0.875rem; background: var(--ledger-s1); border: 1px solid var(--ledger-rule); border-radius: 2px"
-  >
-    <div class="inline-gap" style="flex-wrap: wrap">
-      <span style="font-size: 0.75rem; color: var(--p-surface-500)">Filtros:</span>
-      @for (f of filtrosAtivos(); track f.label) {
-        <span class="chip-ativos">{{ f.label }}: <b>{{ f.value }}</b></span>
-      }
-    </div>
-    <p-button
-      label="Limpar"
-      icon="pi pi-filter-slash"
-      [text]="true"
-      size="small"
-      severity="secondary"
-      (onClick)="clearFilters()"
-    />
-  </div>
+@if (atualizando()) {
+  <app-updating-strip />
 }
 
 @if (error() && !loading()) {
@@ -136,6 +38,99 @@
      [lazy] porque a paginação é do servidor: cada página é uma
      requisição nova, não um fatiamento do array carregado. -->
 <div class="section" style="padding: 0">
+  <div class="table-toolbar" role="group" [class.locked]="loading()" [attr.inert]="loading() ? '' : null">
+    <div class="filtros">
+      <div class="field">
+        <label class="field-label" for="f-empresa">Empresa</label>
+        <p-select
+          inputId="f-empresa"
+          [options]="empresas()"
+          [ngModel]="empresaId()"
+          (ngModelChange)="empresaId.set($event)"
+          optionLabel="nome"
+          optionValue="id"
+          [showClear]="true"
+          [filter]="true"
+          filterBy="nome"
+          [virtualScroll]="true"
+          [virtualScrollItemSize]="46"
+          placeholder="Todas as empresas"
+          styleClass="w-full"
+          filterPlaceholder="Buscar empresa…"
+          [disabled]="loading()"
+        />
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="f-tipo">Tipo</label>
+        <p-select
+          inputId="f-tipo"
+          [options]="typeOptions"
+          [ngModel]="tipo()"
+          (ngModelChange)="tipo.set($event)"
+          optionLabel="label"
+          optionValue="value"
+          [showClear]="true"
+          placeholder="Todos os tipos"
+          styleClass="w-full"
+          [disabled]="loading()"
+        />
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="f-periodo">Competência</label>
+        <input
+          pInputText
+          id="f-periodo"
+          class="mono"
+          inputmode="numeric"
+          maxlength="7"
+          placeholder="AAAA-MM"
+          [ngModel]="periodo()"
+          (ngModelChange)="onPeriodoInput($event)"
+          style="text-align: center"
+          [disabled]="loading()"
+        />
+      </div>
+
+      <div class="field">
+        <span class="field-label">Ativos</span>
+        <div class="filtros-acoes">
+          <p-togglebutton
+            [ngModel]="somenteAtivos()"
+            (ngModelChange)="toggleAtivos()"
+            onLabel="Somente ativos"
+            offLabel="Inclui inativos"
+            onIcon="pi pi-check"
+            offIcon="pi pi-ban"
+            [disabled]="loading()"
+          />
+        </div>
+      </div>
+    </div>
+
+    @if (temFiltro()) {
+      <div
+        class="row-between"
+        style="margin: 0.75rem 0 0; padding: 0.625rem 0.875rem; background: var(--ledger-s1); border: 1px solid var(--ledger-rule); border-radius: 2px"
+      >
+        <div class="inline-gap" style="flex-wrap: wrap">
+          <span style="font-size: 0.75rem; color: var(--p-surface-500)">Filtros:</span>
+          @for (f of filtrosAtivos(); track f.label) {
+            <span class="chip-ativos">{{ f.label }}: <b>{{ f.value }}</b></span>
+          }
+        </div>
+        <p-button
+          label="Limpar"
+          icon="pi pi-filter-slash"
+          [text]="true"
+          size="small"
+          severity="secondary"
+          (onClick)="clearFilters()"
+        />
+      </div>
+    }
+  </div>
   <div class="table-wrap">
   <p-table
     [value]="docs()"
@@ -149,7 +144,6 @@
     [rows]="rows()"
     [first]="first()"
     [totalRecords]="total()"
-    [loading]="loading()"
     [rowsPerPageOptions]="[10, 20, 50, 100]"
     [showCurrentPageReport]="true"
     currentPageReportTemplate="{first}–{last} de {totalRecords}"
@@ -254,7 +248,13 @@
     <ng-template #emptymessage>
       <tr>
         <td colspan="7">
-          @if (temFiltro()) {
+          @if (loading()) {
+            <div class="stack-sm" aria-busy="true">
+              @for (row of [1, 2, 3, 4, 5]; track row) {
+                <p-skeleton width="100%" height="2.5rem" />
+              }
+            </div>
+          } @else if (temFiltro()) {
             <div class="empty-state">
               <i class="pi pi-filter-slash"></i>
               <h3>Nenhum documento para estes filtros</h3>

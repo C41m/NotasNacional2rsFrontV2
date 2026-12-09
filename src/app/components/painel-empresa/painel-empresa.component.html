@@ -27,6 +27,10 @@
   </div>
 </div>
 
+@if (atualizando()) {
+  <app-updating-strip />
+}
+
 @if (naoLidas() > 0) {
   <div class="panel-alerta">
     <span>
@@ -50,7 +54,7 @@
     <span>Não foi possível carregar os indicadores do mês.</span>
     <p-button label="Tentar novamente" icon="pi pi-refresh" size="small" [outlined]="true" (onClick)="carregar()" />
   </div>
-} @else if (loading()) {
+} @else if (loading() && !resumo()) {
   <div class="stat-grid">
     @for (item of [1, 2, 3, 4]; track item) {
       <div class="stat-card"><p-skeleton width="100%" height="4.5rem" /></div>
@@ -77,54 +81,71 @@
   <div class="stat-grid">
     <div class="stat-card">
       <div class="stat-card-body">
-        <span class="stat-card-label">Notas no mês · {{ k.competencia }}</span>
+        <div class="stat-card-head">
+          <span class="stat-card-label">Notas no mês · {{ k.competencia }}</span>
+          <span class="stat-card-icon tone-primary" aria-hidden="true"><i class="pi pi-file"></i></span>
+        </div>
         <span class="stat-card-value">{{ formatNumero(k.notas) }}</span>
         <span class="kpi-delta" [class]="classeDelta(k.deltaNotas)">
+          <i [class]="'pi ' + iconeDelta(k.deltaNotas)" aria-hidden="true"></i>
           {{ rotuloDelta(k.deltaNotas) }} <small>vs mês anterior</small>
         </span>
         <small class="kpi-detalhe">Prestadas {{ formatNumero(k.prestadas) }} · tomadas {{ formatNumero(k.tomadas) }}</small>
       </div>
       @if (sparkNotas(); as spark) {
-        <p-chart type="line" [data]="spark" [options]="opcoesSpark()" height="34px" ariaLabel="Tendência de notas nos últimos 12 meses" />
+        <p-chart type="line" [data]="spark" [options]="opcoesSpark()" height="44px" ariaLabel="Tendência de notas nos últimos 12 meses" />
       }
     </div>
 
     <div class="stat-card">
       <div class="stat-card-body">
-        <span class="stat-card-label">Serviços no mês · {{ k.competencia }}</span>
+        <div class="stat-card-head">
+          <span class="stat-card-label">Serviços no mês · {{ k.competencia }}</span>
+          <span class="stat-card-icon tone-warn" aria-hidden="true"><i class="pi pi-wallet"></i></span>
+        </div>
         <span class="stat-card-value">{{ formatCurrencyCompact(k.servicos) }}</span>
         <span class="kpi-delta" [class]="classeDelta(k.deltaServicos)">
+          <i [class]="'pi ' + iconeDelta(k.deltaServicos)" aria-hidden="true"></i>
           {{ rotuloDelta(k.deltaServicos) }} <small>vs mês anterior</small>
         </span>
         <small class="kpi-detalhe">Exato: {{ formatCurrency(k.servicos) }}</small>
       </div>
       @if (sparkServicos(); as spark) {
-        <p-chart type="line" [data]="spark" [options]="opcoesSpark()" height="34px" ariaLabel="Tendência dos valores de serviços nos últimos 12 meses" />
+        <p-chart type="line" [data]="spark" [options]="opcoesSpark()" height="44px" ariaLabel="Tendência dos valores de serviços nos últimos 12 meses" />
       }
     </div>
 
     <div class="stat-card">
       <div class="stat-card-body">
-        <span class="stat-card-label">ISS efetivo · {{ k.competencia }}</span>
+        <div class="stat-card-head">
+          <span class="stat-card-label">ISS efetivo · {{ k.competencia }}</span>
+          <span class="stat-card-icon tone-info" aria-hidden="true"><i class="pi pi-chart-pie"></i></span>
+        </div>
         <span class="stat-card-value">{{ formatPercent(k.aliquota) }}</span>
         <span class="kpi-delta" [class]="classeDelta(k.deltaAliquota)">
+          <i [class]="'pi ' + iconeDelta(k.deltaAliquota)" aria-hidden="true"></i>
           {{ rotuloDelta(k.deltaAliquota, 2, ' p.p.') }} <small>vs mês anterior</small>
         </span>
         <small class="kpi-detalhe">ISS no mês: {{ formatCurrencyCompact(k.iss) }}</small>
       </div>
       @if (sparkIss(); as spark) {
-        <p-chart type="line" [data]="spark" [options]="opcoesSpark()" height="34px" ariaLabel="Tendência do ISS nos últimos 12 meses" />
+        <p-chart type="line" [data]="spark" [options]="opcoesSpark()" height="44px" ariaLabel="Tendência do ISS nos últimos 12 meses" />
       }
     </div>
 
     <div class="stat-card">
       <div class="stat-card-body">
-        <span class="stat-card-label">Notas acumuladas</span>
+        <div class="stat-card-head">
+          <span class="stat-card-label">Notas acumuladas</span>
+          <span class="stat-card-icon stat-card-icon--muted" aria-hidden="true"><i class="pi pi-database"></i></span>
+        </div>
         <span class="stat-card-value">{{ formatNumero(resumo()?.total_notas ?? 0) }}</span>
         <span class="kpi-delta kpi-delta-neutro"><small>base completa</small></span>
         <small class="kpi-detalhe">{{ formatCurrencyCompact(resumo()?.total_valor_servico ?? 0) }} em serviços</small>
       </div>
-      <small class="kpi-rodape">Desde o início da base</small>
+      @if (sparkAcumuladas(); as spark) {
+        <p-chart type="line" [data]="spark" [options]="opcoesSpark()" height="44px" ariaLabel="Tendência de notas por mês nos últimos 12 meses" />
+      }
     </div>
   </div>
 } @else {
@@ -289,6 +310,10 @@
       </div>
     }
 
+    @if (atualizandoNotas()) {
+      <app-updating-strip />
+    }
+
     <div class="table-wrap">
       <p-table
         [value]="notas()"
@@ -306,7 +331,7 @@
         [showCurrentPageReport]="true"
         currentPageReportTemplate="Mostrando {first}–{last} de {totalRecords} registros"
         paginatorDropdownAppendTo="body"
-        [loading]="notasLoading()"
+        [loading]="notasLoading() && notas().length === 0"
         [rowHover]="true"
         [tableStyle]="{ 'min-width': '66rem' }"
       >

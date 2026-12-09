@@ -13,13 +13,16 @@ import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { SelectModule } from 'primeng/select';
+import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
+import { finalize } from 'rxjs/operators';
 import { ApiService } from '../../services/api.service';
 import { ToastService } from '../../services/toast.service';
 import { CofreArquivo, CofreStatus } from '../../models/cofre.model';
 import { Company } from '../../models/company.model';
+import { UpdatingStripComponent } from '../../shared/updating-strip/updating-strip.component';
 
 interface OpcaoStatus {
   label: string;
@@ -39,9 +42,11 @@ interface OpcaoStatus {
     InputTextModule,
     ProgressBarModule,
     SelectModule,
+    SkeletonModule,
     TableModule,
     TagModule,
-    TooltipModule
+    TooltipModule,
+    UpdatingStripComponent
   ],
   templateUrl: './cofre.component.html',
   styleUrl: './cofre.component.css'
@@ -57,6 +62,7 @@ export class CofreComponent implements OnInit, OnDestroy {
   readonly page = signal(1);
   readonly pageSize = signal(20);
   readonly carregando = signal(true);
+  readonly atualizando = computed(() => this.carregando() && this.arquivos().length > 0);
   readonly sincronizando = signal(false);
   readonly filtroStatus = signal<string | null>(null);
   readonly busca = signal('');
@@ -165,24 +171,20 @@ export class CofreComponent implements OnInit, OnDestroy {
   }
 
   carregarTudo(): void {
-    this.carregando.set(true);
     this.api.getCofreStatus().subscribe({
       next: (estado) => {
         this.status.set(estado);
-        this.carregando.set(false);
         if (this.emAndamento()) {
           this.iniciarPolling();
         }
       },
-      error: (erro) => {
-        this.erro.set(this.mensagem(erro));
-        this.carregando.set(false);
-      }
+      error: (erro) => this.erro.set(this.mensagem(erro))
     });
     this.carregarArquivos();
   }
 
-  carregarArquivos(): void {
+  carregarArquivos(mostrarLoading = true): void {
+    if (mostrarLoading) this.carregando.set(true);
     this.api
       .listarCofreArquivos({
         status: this.filtroStatus() ?? undefined,
@@ -192,6 +194,7 @@ export class CofreComponent implements OnInit, OnDestroy {
         page: this.page(),
         page_size: this.pageSize()
       })
+      .pipe(finalize(() => this.carregando.set(false)))
       .subscribe({
         next: (resposta) => {
           this.arquivos.set(resposta.items);
@@ -342,7 +345,7 @@ export class CofreComponent implements OnInit, OnDestroy {
       this.api.getCofreStatus().subscribe({
         next: (estado) => {
           this.status.set(estado);
-          this.carregarArquivos();
+          this.carregarArquivos(false);
           if (!this.emAndamento()) {
             this.pararPolling();
             this.toast.success('Sincronização concluída.', 'Cofre de documentos');

@@ -16,7 +16,7 @@
   />
 </div>
 
-<section class="section">
+<section class="filtros-barra" aria-label="Filtros da análise">
   <div class="dash-filtros">
     <div class="field">
       <label class="field-label" for="ana-empresa">Empresa</label>
@@ -131,14 +131,7 @@
   </div>
 } @else if (data(); as d) {
   @if (loading()) {
-    <div class="updating-strip" role="status" aria-live="polite" aria-busy="true">
-      <i class="pi pi-spin pi-spinner updating-spin" aria-hidden="true"></i>
-      <div class="updating-text">
-        <strong>Carregando nova análise…</strong>
-        <span>Aguarde — os filtros ficam travados durante a consulta.</span>
-      </div>
-      <span class="updating-bar" aria-hidden="true"></span>
-    </div>
+    <app-updating-strip titulo="Atualizando análise…" />
   }
   @if (error()) {
     <div class="callout callout-danger inline-banner" role="alert">
@@ -414,6 +407,10 @@
           <h2>Declarado × emitido por competência</h2>
           <div class="chart-card-head-right">
             <span>{{ fiscalTemDas() ? 'Barras em R$ · linha = DAS (eixo direito)' : 'Barras em R$' }}</span>
+            <div class="segmented" role="group" aria-label="Janela do gráfico fiscal">
+              <button type="button" [attr.aria-pressed]="fiscalPreset() === 'atual'" [class.active]="fiscalPreset() === 'atual'" (click)="fiscalPreset.set('atual')">Mês selecionado</button>
+              <button type="button" [attr.aria-pressed]="fiscalPreset() === 'doze'" [class.active]="fiscalPreset() === 'doze'" (click)="fiscalPreset.set('doze')">Últimos 12 meses</button>
+            </div>
           </div>
         </div>
         <div class="chart-canvas-wrap chart-canvas-280">

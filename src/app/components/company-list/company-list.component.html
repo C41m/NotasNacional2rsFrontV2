@@ -12,11 +12,16 @@
   }
 </div>
 
-<!-- Resumo de certificados: faixa fina (padrão do app) — itens clicáveis filtram -->
+@if (atualizando()) {
+  <app-updating-strip />
+}
+
+<!-- Resumo de certificados: faixa fina (padrão do app) - itens clicáveis filtram -->
 <div class="stats-strip" role="group" aria-label="Resumo de certificados — itens filtram a tabela" [attr.aria-busy]="loading()">
   <button
     type="button"
     class="stats-strip-button"
+    [disabled]="loading()"
     [class.is-active]="certFilter() === 'valid'"
     (click)="toggleCertFilter('valid')"
     [attr.aria-pressed]="certFilter() === 'valid'"
@@ -32,6 +37,7 @@
   <button
     type="button"
     class="stats-strip-button"
+    [disabled]="loading()"
     [class.is-active]="certFilter() === 'expiring'"
     (click)="toggleCertFilter('expiring')"
     [attr.aria-pressed]="certFilter() === 'expiring'"
@@ -47,6 +53,7 @@
   <button
     type="button"
     class="stats-strip-button"
+    [disabled]="loading()"
     [class.is-active]="certFilter() === 'expired'"
     (click)="toggleCertFilter('expired')"
     [attr.aria-pressed]="certFilter() === 'expired'"
@@ -62,7 +69,12 @@
 
 <!-- Tabela -->
 <div class="section secao-ledger">
-  <div class="row-between" style="margin-bottom: 1.25rem">
+  <div
+    class="row-between"
+    style="margin-bottom: 1.25rem"
+    [class.locked]="loading()"
+    [attr.inert]="loading() ? '' : null"
+  >
     <p-iconfield class="toolbar-search">
       <p-inputicon class="pi pi-search" />
       <input
@@ -74,6 +86,7 @@
         (ngModelChange)="onSearchInput($event)"
         style="width: 100%"
         aria-label="Buscar por nome ou CNPJ"
+        [disabled]="loading()"
       />
       @if (search()) {
         <button
@@ -94,6 +107,7 @@
         <button
           type="button"
           class="seg-btn"
+          [disabled]="loading()"
           [class.active]="certFilter() === 'all'"
           (click)="certFilter.set('all')"
           [attr.aria-pressed]="certFilter() === 'all'"
@@ -101,6 +115,7 @@
         <button
           type="button"
           class="seg-btn"
+          [disabled]="loading()"
           [class.active]="certFilter() === 'valid'"
           (click)="certFilter.set('valid')"
           [attr.aria-pressed]="certFilter() === 'valid'"
@@ -108,6 +123,7 @@
         <button
           type="button"
           class="seg-btn"
+          [disabled]="loading()"
           [class.active]="certFilter() === 'expiring'"
           (click)="certFilter.set('expiring')"
           [attr.aria-pressed]="certFilter() === 'expiring'"
@@ -115,6 +131,7 @@
         <button
           type="button"
           class="seg-btn"
+          [disabled]="loading()"
           [class.active]="certFilter() === 'expired'"
           (click)="certFilter.set('expired')"
           [attr.aria-pressed]="certFilter() === 'expired'"
@@ -126,7 +143,7 @@
         severity="secondary"
         [outlined]="true"
         size="small"
-        [disabled]="selectableTotal() === 0"
+        [disabled]="selectableTotal() === 0 || loading()"
         pTooltip="Seleciona todas as empresas com certificado válido"
         tooltipPosition="top"
         (onClick)="requestSelectAll(!allSelectableSelected())"

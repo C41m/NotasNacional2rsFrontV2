@@ -1844,6 +1844,24 @@ html.dark-theme .p-toast .p-toast-message-success .p-toast-summary {
   font-size: 0.8rem;
 }
 
+/* Toolbar de filtros dentro do card da tabela: mesma superfície do card,
+   separada por uma divisória. Padrão "table toolbar". */
+.table-toolbar {
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--app-border);
+}
+
+/* Barra de filtros: superfície de toolbar, mais leve que os cards de conteúdo.
+   Referências (SAP Fiori filter bar, Helios, SaaSUI): a barra fica acima do
+   conjunto de dados, com fronteira própria, sem competir com o card da tabela. */
+.filtros-barra {
+  margin-bottom: 1.25rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--app-surface) 50%, transparent);
+}
+
 .filtros-dica {
   margin: 0.75rem 0 0;
   font-size: 0.75rem;
@@ -1941,10 +1959,11 @@ html.dark-theme .p-toast .p-toast-message-success .p-toast-summary {
   transition: opacity 0.25s ease;
 }
 
-.locked-wrap.locked {
+.locked {
   opacity: 0.45;
   pointer-events: none;
   filter: saturate(0.6);
+  transition: opacity 0.25s ease;
 }
 
 .updating-bar {

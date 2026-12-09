@@ -18,6 +18,7 @@ import { ToastService } from '../../services/toast.service';
 import { Company } from '../../models/company.model';
 import { AcessoClienteDialogComponent } from '../acesso-cliente-dialog/acesso-cliente-dialog.component';
 import { formatCnpj, formatDate } from '../../shared/format';
+import { UpdatingStripComponent } from '../../shared/updating-strip/updating-strip.component';
 
 const SELECT_ALL_CONFIRM_THRESHOLD = 20;
 
@@ -35,7 +36,8 @@ const SELECT_ALL_CONFIRM_THRESHOLD = 20;
     TagModule,
     SkeletonModule,
     TooltipModule,
-    AcessoClienteDialogComponent
+    AcessoClienteDialogComponent,
+    UpdatingStripComponent
   ],
   templateUrl: './company-list.component.html',
   styleUrl: './company-list.component.css'
@@ -50,6 +52,7 @@ export class CompanyListComponent implements OnInit {
 
   readonly companies = signal<Company[]>([]);
   readonly loading = signal(false);
+  readonly atualizando = computed(() => this.loading() && this.companies().length > 0);
   readonly loadError = signal(false);
   readonly search = signal('');
   readonly certFilter = signal<'all' | 'valid' | 'expiring' | 'expired'>('all');

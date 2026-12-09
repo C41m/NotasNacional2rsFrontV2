@@ -30,6 +30,7 @@ import {
 } from '../../models/auditoria.model';
 // PassThrough: no PrimeNG 22 o p-tag não tem input `class` - bindings arbitrários
 // são descartados silenciosamente. pt é o canal correto para classes customizadas.
+import { UpdatingStripComponent } from '../../shared/updating-strip/updating-strip.component';
 import { Subject, takeUntil } from 'rxjs';
 import {
   formatCnpj,
@@ -58,7 +59,8 @@ type SortKey = 'pendencias' | 'nome' | 'conformidade';
     TooltipModule,
     InputTextModule,
     IconFieldModule,
-    InputIconModule
+    InputIconModule,
+    UpdatingStripComponent
   ],
   templateUrl: './auditoria.component.html'
 })
@@ -80,6 +82,7 @@ export class AuditoriaComponent implements OnInit {
     total_documentos_faltantes: 0
   });
   readonly loading = signal(true);
+  readonly atualizando = computed(() => this.loading() && this.kpis().total_empresas > 0);
   readonly error = signal('');
 
   // ── Detalhe ─────────────────────────────────────────────────────

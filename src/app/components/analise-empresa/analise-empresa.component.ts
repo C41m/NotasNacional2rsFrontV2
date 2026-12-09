@@ -15,8 +15,9 @@ import { ApiService } from '../../services/api.service';
 import { ToastService } from '../../services/toast.service';
 import { Company } from '../../models/company.model';
 import { NotasAnaliseEmpresa, NotasAnaliseMatrizItem, NotasAnaliseAtividade, NotasSerieItem } from '../../models/nota.model';
-import { AnaliseFiscal } from '../../models/analise-fiscal.model';
+import { AnaliseFiscal, AnaliseFiscalCompetencia } from '../../models/analise-fiscal.model';
 import { formatCnpj, formatCompact } from '../../shared/format';
+import { UpdatingStripComponent } from '../../shared/updating-strip/updating-strip.component';
 
 @Component({
   selector: 'app-analise-empresa',
@@ -32,7 +33,8 @@ import { formatCnpj, formatCompact } from '../../shared/format';
     TagModule,
     SkeletonModule,
     TooltipModule,
-    ChartModule
+    ChartModule,
+    UpdatingStripComponent
   ],
   templateUrl: './analise-empresa.component.html',
   styleUrl: './analise-empresa.component.css'
@@ -52,6 +54,10 @@ export class AnaliseEmpresaComponent implements OnInit {
   readonly data = signal<NotasAnaliseEmpresa | null>(null);
   readonly fiscal = signal<AnaliseFiscal | null>(null);
   readonly fiscalLoading = signal(false);
+  /** Janela do card fiscal, independente dos filtros da página. */
+  readonly fiscalPreset = signal<'atual' | 'doze'>('doze');
+  /** Competências dos últimos 12 meses só para o gráfico fiscal. */
+  readonly fiscalSerie = signal<AnaliseFiscalCompetencia[]>([]);
   readonly loading = signal(false);
   readonly error = signal('');
   readonly ultimaAtualizacao = signal<Date | null>(null);
@@ -136,6 +142,22 @@ export class AnaliseEmpresaComponent implements OnInit {
     }).subscribe({
       next: res => this.chartSerie.set(res?.serie ?? []),
       error: () => { /* mantém o fallback para a série da página */ }
+    });
+  }
+
+  /** Busca as competências dos últimos 12 meses só para o gráfico fiscal. */
+  private loadFiscalSerie(): void {
+    const empresa = this.empresaId();
+    if (!empresa) { this.fiscalSerie.set([]); return; }
+    const fim = this.competenciaFinal() ?? this.janelaPadraoFinal();
+    const ini = new Date(fim.getFullYear(), fim.getMonth() - 11, 1);
+    this.api.getAnaliseFiscal({
+      empresa_id: empresa,
+      competencia_inicio: this.mesParaYYYYMM(ini),
+      competencia_fim: this.mesParaYYYYMM(fim)
+    }).subscribe({
+      next: res => this.fiscalSerie.set(res?.competencias ?? []),
+      error: () => { /* mantém o fallback para a janela da página */ }
     });
   }
 
@@ -440,6 +462,7 @@ export class AnaliseEmpresaComponent implements OnInit {
         this.ultimaAtualizacao.set(new Date());
         this.loading.set(false);
         this.loadChartSerie();
+        this.loadFiscalSerie();
       },
       error: err => {
         // Mantém os dados atuais (se houver) e mostra banner inline; só some se trocar de empresa
@@ -500,8 +523,45 @@ export class AnaliseEmpresaComponent implements OnInit {
     sem_movimento: 'status-tag status-neutro'
   };
 
+  /** Competências exibidas no gráfico fiscal (janela própria do card). */
+  readonly fiscalCompetenciasVisiveis = computed<AnaliseFiscalCompetencia[]>(() => {
+    const fonte = this.fiscalSerie().length
+      ? this.fiscalSerie()
+      : (this.fiscal()?.competencias ?? []);
+    const fim = this.competenciaFinal();
+    if (!fim) return fonte;
+    const vazio = (competencia: string): AnaliseFiscalCompetencia => ({
+      competencia,
+      receita_pgdas: null,
+      receita_nfse: 0,
+      das: null,
+      aliquota_efetiva: null,
+      rbt12: null,
+      anexo: null,
+      regime: null,
+      divergencia: null,
+      divergencia_pct: null,
+      status: 'sem_pgdas'
+    });
+    const fimStr = this.mesParaYYYYMM(fim);
+    if (this.fiscalPreset() === 'atual') {
+      return fimStr ? [fonte.find(l => l.competencia === fimStr) ?? vazio(fimStr)] : fonte;
+    }
+    if (!fimStr) return fonte;
+    const encontradas = new Map(
+      fonte.filter(l => l.competencia).map(l => [l.competencia, l] as const)
+    );
+    const linhas: AnaliseFiscalCompetencia[] = [];
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(fim.getFullYear(), fim.getMonth() - i, 1);
+      const comp = this.mesParaYYYYMM(d) ?? '';
+      if (comp) linhas.push(encontradas.get(comp) ?? vazio(comp));
+    }
+    return linhas;
+  });
+
   readonly fiscalTemDas = computed(() =>
-    (this.fiscal()?.competencias ?? []).some((linha) => (linha.das ?? 0) > 0)
+    this.fiscalCompetenciasVisiveis().some((linha) => (linha.das ?? 0) > 0)
   );
 
   /** Média declarada por competência com PGDAS (contexto do card principal). */
@@ -525,8 +585,7 @@ export class AnaliseEmpresaComponent implements OnInit {
   });
 
   readonly fiscalChart = computed<ChartData>(() => {
-    const dados = this.fiscal();
-    const linhas = dados?.competencias ?? [];
+    const linhas = this.fiscalCompetenciasVisiveis();
     const temDas = linhas.some((linha) => (linha.das ?? 0) > 0);
 
     const datasets: NonNullable<ChartData['datasets']> = [
@@ -536,7 +595,8 @@ export class AnaliseEmpresaComponent implements OnInit {
         backgroundColor: 'rgba(45, 212, 191, 0.75)',
         borderColor: '#0f766e',
         borderWidth: 1,
-        borderRadius: 3
+        borderRadius: 3,
+        maxBarThickness: 22
       },
       {
         label: 'NFS-e (emitido)',
@@ -544,7 +604,8 @@ export class AnaliseEmpresaComponent implements OnInit {
         backgroundColor: 'rgba(251, 191, 36, 0.75)',
         borderColor: '#b45309',
         borderWidth: 1,
-        borderRadius: 3
+        borderRadius: 3,
+        maxBarThickness: 22
       }
     ];
 
@@ -569,7 +630,7 @@ export class AnaliseEmpresaComponent implements OnInit {
   });
 
   readonly fiscalOptions = computed<ChartOptions>(() => {
-    const temDas = (this.fiscal()?.competencias ?? []).some((linha) => (linha.das ?? 0) > 0);
+    const temDas = this.fiscalCompetenciasVisiveis().some((linha) => (linha.das ?? 0) > 0);
     return {
       responsive: true,
       maintainAspectRatio: false,

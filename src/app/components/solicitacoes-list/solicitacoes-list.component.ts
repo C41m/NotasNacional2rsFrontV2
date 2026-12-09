@@ -9,6 +9,7 @@ import { InputIconModule } from 'primeng/inputicon';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { AuthService } from '../../services/auth.service';
@@ -29,6 +30,7 @@ import {
   isValidCnpj,
   isValidCpf
 } from '../../shared/format';
+import { UpdatingStripComponent } from '../../shared/updating-strip/updating-strip.component';
 
 interface SelectOption {
   label: string;
@@ -56,8 +58,10 @@ interface ViaCepResposta {
     InputNumberModule,
     InputTextModule,
     SelectModule,
+    SkeletonModule,
     TableModule,
-    TagModule
+    TagModule,
+    UpdatingStripComponent
   ],
   templateUrl: './solicitacoes-list.component.html',
   styleUrl: './solicitacoes-list.component.css'
@@ -77,6 +81,7 @@ export class SolicitacoesListComponent implements OnInit {
   readonly loading = signal(true);
   readonly erro = signal('');
   readonly items = signal<Solicitacao[]>([]);
+  readonly atualizando = computed(() => this.loading() && this.items().length > 0);
   readonly total = signal(0);
 
   // Paginação/ordenação do servidor (padrão lazy das demais listagens).
