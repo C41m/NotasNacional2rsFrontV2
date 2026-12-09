@@ -82,11 +82,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./components/usuario-list/usuario-list.component').then(m => m.UsuarioListComponent)
       },
-      {
-        path: 'auditoria',
-        loadComponent: () =>
-          import('./components/auditoria/auditoria.component').then(m => m.AuditoriaComponent)
-      },
+      // Desabilitada por enquanto. O componente e a API continuam no projeto.
+      // {
+      //   path: 'auditoria',
+      //   loadComponent: () =>
+      //     import('./components/auditoria/auditoria.component').then(m => m.AuditoriaComponent)
+      // },
       {
         path: 'documentos-fiscais',
         loadComponent: () =>
