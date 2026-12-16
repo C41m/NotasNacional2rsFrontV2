@@ -90,6 +90,7 @@
         <label class="field-label" for="status"><i class="pi pi-flag"></i> Status</label>
         <p-select
           inputId="status"
+          name="status"
           [options]="statusOptions"
           [ngModel]="status()"
           (ngModelChange)="status.set($event)"
@@ -161,6 +162,7 @@
         <label class="field-label" for="dataInicioContrato"><i class="pi pi-calendar"></i> Início do contrato</label>
         <p-datepicker
           inputId="dataInicioContrato"
+          name="dataInicioContrato"
           [ngModel]="dataInicioContrato()"
           (ngModelChange)="dataInicioContrato.set($event)"
           dateFormat="dd/mm/yy"
@@ -177,6 +179,7 @@
         <label class="field-label" for="dataFimContrato"><i class="pi pi-calendar-times"></i> Fim do contrato</label>
         <p-datepicker
           inputId="dataFimContrato"
+          name="dataFimContrato"
           [ngModel]="dataFimContrato()"
           (ngModelChange)="dataFimContrato.set($event)"
           dateFormat="dd/mm/yy"
@@ -193,6 +196,7 @@
         <label class="field-label" for="dataProximoReajuste"><i class="pi pi-refresh"></i> Próximo reajuste</label>
         <p-datepicker
           inputId="dataProximoReajuste"
+          name="dataProximoReajuste"
           [ngModel]="dataProximoReajuste()"
           (ngModelChange)="dataProximoReajuste.set($event)"
           dateFormat="dd/mm/yy"
