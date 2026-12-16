@@ -10,6 +10,7 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TagModule } from 'primeng/tag';
+import { SelectModule } from 'primeng/select';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
 import { ApiService } from '../../services/api.service';
@@ -34,6 +35,7 @@ const SELECT_ALL_CONFIRM_THRESHOLD = 20;
     InputIconModule,
     CheckboxModule,
     TagModule,
+    SelectModule,
     SkeletonModule,
     TooltipModule,
     AcessoClienteDialogComponent,
@@ -56,6 +58,15 @@ export class CompanyListComponent implements OnInit {
   readonly loadError = signal(false);
   readonly search = signal('');
   readonly certFilter = signal<'all' | 'valid' | 'expiring' | 'expired'>('all');
+  readonly statusFilter = signal<'all' | 'ativo' | 'inativo' | 'perdido' | 'sem'>('all');
+
+  readonly statusFilterOptions: { label: string; value: 'all' | 'ativo' | 'inativo' | 'perdido' | 'sem' }[] = [
+    { label: 'Carteira: todos', value: 'all' },
+    { label: 'Carteira: ativos', value: 'ativo' },
+    { label: 'Carteira: inativos', value: 'inativo' },
+    { label: 'Carteira: perdidos', value: 'perdido' },
+    { label: 'Carteira: sem status', value: 'sem' }
+  ];
 
   private searchDebounce: ReturnType<typeof setTimeout> | null = null;
 
@@ -68,14 +79,23 @@ export class CompanyListComponent implements OnInit {
   readonly certCountLabel = computed(() => this.selectableTotal() === 1 ? 'certificado válido' : 'certificados válidos');
 
   readonly filteredCompanies = computed(() => {
+    let lista = this.companies();
     const f = this.certFilter();
-    if (f === 'all') return this.companies();
-    if (f === 'valid') return this.companies().filter(c => this.isCertValid(c));
-    if (f === 'expiring') return this.companies().filter(c => this.isCertExpiringSoon(c.validade_cert));
-    return this.companies().filter(c => this.isCertExpired(c.validade_cert));
+    if (f === 'valid') lista = lista.filter(c => this.isCertValid(c));
+    else if (f === 'expiring') lista = lista.filter(c => this.isCertExpiringSoon(c.validade_cert));
+    else if (f === 'expired') lista = lista.filter(c => this.isCertExpired(c.validade_cert));
+    const sf = this.statusFilter();
+    if (sf === 'sem') lista = lista.filter(c => !c.status);
+    else if (sf !== 'all') lista = lista.filter(c => c.status === sf);
+    return lista;
   });
 
-  readonly hasActiveFilter = computed(() => this.search().trim() !== '' || this.certFilter() !== 'all');
+  readonly hasActiveFilter = computed(
+    () =>
+      this.search().trim() !== '' ||
+      this.certFilter() !== 'all' ||
+      this.statusFilter() !== 'all'
+  );
 
   // ── Seleção (para download em lote) ──────────────────────────────
   readonly selectedIds = signal<Set<number>>(new Set());
@@ -184,7 +204,22 @@ export class CompanyListComponent implements OnInit {
     }
     this.search.set('');
     this.certFilter.set('all');
+    this.statusFilter.set('all');
     this.loadCompanies();
+  }
+
+  // ── Carteira de clientes ────────────────────────────────────────
+  statusLabel(company: Company): string {
+    if (!company.status) return 'Sem status';
+    const labels: Record<string, string> = { ativo: 'Ativo', inativo: 'Inativo', perdido: 'Perdido' };
+    return labels[company.status] ?? company.status;
+  }
+
+  statusSeverity(company: Company): 'success' | 'secondary' | 'danger' | 'warn' {
+    if (company.status === 'ativo') return 'success';
+    if (company.status === 'perdido') return 'danger';
+    if (company.status === 'inativo') return 'secondary';
+    return 'warn';
   }
 
   // ── Certificado ─────────────────────────────────────────────────

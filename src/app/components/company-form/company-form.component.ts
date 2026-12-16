@@ -6,6 +6,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
+import { SelectModule } from 'primeng/select';
+import { DatePickerModule } from 'primeng/datepicker';
 import { PasswordModule } from 'primeng/password';
 import { FileUploadModule, FileSelectEvent } from 'primeng/fileupload';
 import { DialogModule } from 'primeng/dialog';
@@ -15,10 +17,12 @@ import { TooltipModule } from 'primeng/tooltip';
 import { ApiService } from '../../services/api.service';
 import { ToastService } from '../../services/toast.service';
 import {
+  CarteiraFields,
   Company,
   CompanyCreate,
   CompanyCreated,
-  CompanyUpdate
+  CompanyUpdate,
+  StatusCarteira
 } from '../../models/company.model';
 import { isValidCnpj, formatCnpj } from '../../shared/format';
 
@@ -32,6 +36,8 @@ import { isValidCnpj, formatCnpj } from '../../shared/format';
     ButtonModule,
     InputTextModule,
     InputNumberModule,
+    SelectModule,
+    DatePickerModule,
     PasswordModule,
     FileUploadModule,
     DialogModule,
@@ -56,6 +62,25 @@ export class CompanyFormComponent implements OnInit {
   readonly idDominio = signal<number | null>(null);
   readonly password = signal('');
   readonly pfxBase64 = signal('');
+
+  // Carteira de clientes — todos opcionais.
+  readonly status = signal<StatusCarteira | null>(null);
+  readonly segmento = signal('');
+  readonly regime = signal('');
+  readonly servicos = signal('');
+  readonly responsavel = signal('');
+  readonly contatoEmail = signal('');
+  readonly contatoTelefone = signal('');
+  readonly dataInicioContrato = signal<Date | null>(null);
+  readonly dataFimContrato = signal<Date | null>(null);
+  readonly valorContrato = signal<number | null>(null);
+  readonly dataProximoReajuste = signal<Date | null>(null);
+
+  readonly statusOptions: { label: string; value: StatusCarteira }[] = [
+    { label: 'Ativo', value: 'ativo' },
+    { label: 'Inativo', value: 'inativo' },
+    { label: 'Perdido', value: 'perdido' }
+  ];
 
   readonly selectedFileName = signal<string | null>(null);
   readonly currentCertDate = signal<string | null>(null);
@@ -151,6 +176,17 @@ export class CompanyFormComponent implements OnInit {
         this.cnpj.set(formatCnpj(company.cnpj));
         this.idDominio.set(company.id_dominio ?? null);
         this.currentCertDate.set(company.validade_cert ?? null);
+        this.status.set(company.status ?? null);
+        this.segmento.set(company.segmento ?? '');
+        this.regime.set(company.regime ?? '');
+        this.servicos.set(company.servicos ?? '');
+        this.responsavel.set(company.responsavel ?? '');
+        this.contatoEmail.set(company.contato_email ?? '');
+        this.contatoTelefone.set(company.contato_telefone ?? '');
+        this.dataInicioContrato.set(this.parseDataIso(company.data_inicio_contrato));
+        this.dataFimContrato.set(this.parseDataIso(company.data_fim_contrato));
+        this.valorContrato.set(company.valor_contrato ?? null);
+        this.dataProximoReajuste.set(this.parseDataIso(company.data_proximo_reajuste));
         this.loading.set(false);
       },
       error: () => this.loading.set(false)
@@ -188,6 +224,44 @@ export class CompanyFormComponent implements OnInit {
     this.pfxBase64.set('');
   }
 
+  /** Converte "YYYY-MM-DD" da API em Date local (sem deslocar fuseau). */
+  private parseDataIso(valor?: string | null): Date | null {
+    if (!valor) return null;
+    const [ano, mes, dia] = valor.slice(0, 10).split('-').map(Number);
+    if (!ano || !mes || !dia) return null;
+    return new Date(ano, mes - 1, dia);
+  }
+
+  private dataParaIso(data: Date | null): string | null {
+    if (!data || Number.isNaN(data.getTime())) return null;
+    const ano = data.getFullYear();
+    const mes = String(data.getMonth() + 1).padStart(2, '0');
+    const dia = String(data.getDate()).padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
+  }
+
+  private textoOuNull(valor: string): string | null {
+    const limpo = valor.trim();
+    return limpo ? limpo : null;
+  }
+
+  /** Campos da carteira prontos para criar/atualizar (vazios viram null). */
+  private carteiraPayload(): CarteiraFields {
+    return {
+      status: this.status(),
+      segmento: this.textoOuNull(this.segmento()),
+      regime: this.textoOuNull(this.regime()),
+      servicos: this.textoOuNull(this.servicos()),
+      responsavel: this.textoOuNull(this.responsavel()),
+      contato_email: this.textoOuNull(this.contatoEmail()),
+      contato_telefone: this.textoOuNull(this.contatoTelefone()),
+      data_inicio_contrato: this.dataParaIso(this.dataInicioContrato()),
+      data_fim_contrato: this.dataParaIso(this.dataFimContrato()),
+      valor_contrato: this.valorContrato(),
+      data_proximo_reajuste: this.dataParaIso(this.dataProximoReajuste())
+    };
+  }
+
   isFormValid(): boolean {
     if (!this.nome().trim() || !this.cnpj().trim()) return false;
     if (!isValidCnpj(this.cnpj())) return false;
@@ -210,7 +284,8 @@ export class CompanyFormComponent implements OnInit {
 
     if (this.isEdit() && this.companyId() !== null) {
       const updateData: CompanyUpdate = {
-        nome: this.nome().trim()
+        nome: this.nome().trim(),
+        ...this.carteiraPayload()
       };
       if (this.idDominio() !== null) updateData.id_dominio = this.idDominio()!;
       if (this.pfxBase64()) updateData.pfx_base64 = this.pfxBase64();
@@ -228,7 +303,8 @@ export class CompanyFormComponent implements OnInit {
         nome: this.nome().trim(),
         cnpj: this.cnpj(),
         pfx_base64: this.pfxBase64(),
-        password: this.password()
+        password: this.password(),
+        ...this.carteiraPayload()
       };
       if (this.idDominio() !== null) createData.id_dominio = this.idDominio()!;
 

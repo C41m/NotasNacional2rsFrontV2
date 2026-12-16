@@ -78,6 +78,175 @@
 
     <div class="divider"></div>
 
+    <!-- Carteira de clientes (campos opcionais) -->
+    <div class="row-between" style="align-items: baseline; margin-bottom: 0.25rem">
+      <h2 class="section-title" style="margin: 0">Carteira do cliente</h2>
+      <small class="field-hint">Campos opcionais — pode preencher depois.</small>
+    </div>
+
+    <div class="form-grid">
+      <!-- Status -->
+      <div class="field">
+        <label class="field-label" for="status"><i class="pi pi-flag"></i> Status</label>
+        <p-select
+          inputId="status"
+          [options]="statusOptions"
+          [ngModel]="status()"
+          (ngModelChange)="status.set($event)"
+          optionLabel="label"
+          optionValue="value"
+          [showClear]="true"
+          placeholder="Não informado"
+          styleClass="w-full"
+        />
+      </div>
+
+      <!-- Segmento -->
+      <div class="field">
+        <label class="field-label" for="segmento"><i class="pi pi-tag"></i> Segmento</label>
+        <input
+          pInputText
+          id="segmento"
+          name="segmento"
+          [ngModel]="segmento()"
+          (ngModelChange)="segmento.set($event)"
+          placeholder="Ex.: Saúde"
+        />
+      </div>
+
+      <!-- Regime -->
+      <div class="field">
+        <label class="field-label" for="regime"><i class="pi pi-percentage"></i> Regime tributário</label>
+        <input
+          pInputText
+          id="regime"
+          name="regime"
+          [ngModel]="regime()"
+          (ngModelChange)="regime.set($event)"
+          placeholder="Ex.: Simples Nacional"
+        />
+      </div>
+
+      <!-- Serviços -->
+      <div class="field">
+        <label class="field-label" for="servicos"><i class="pi pi-list"></i> Serviços contratados</label>
+        <input
+          pInputText
+          id="servicos"
+          name="servicos"
+          [ngModel]="servicos()"
+          (ngModelChange)="servicos.set($event)"
+          placeholder="Ex.: NFS-e, Contabilidade, Folha"
+        />
+      </div>
+
+      <!-- Valor do contrato -->
+      <div class="field">
+        <label class="field-label" for="valorContrato"><i class="pi pi-money-bill"></i> Valor do contrato</label>
+        <p-inputnumber
+          inputId="valorContrato"
+          name="valorContrato"
+          [ngModel]="valorContrato()"
+          (ngModelChange)="valorContrato.set($event)"
+          mode="currency"
+          currency="BRL"
+          locale="pt-BR"
+          placeholder="Opcional"
+          styleClass="w-full"
+        />
+      </div>
+
+      <!-- Início do contrato -->
+      <div class="field">
+        <label class="field-label" for="dataInicioContrato"><i class="pi pi-calendar"></i> Início do contrato</label>
+        <p-datepicker
+          inputId="dataInicioContrato"
+          [ngModel]="dataInicioContrato()"
+          (ngModelChange)="dataInicioContrato.set($event)"
+          dateFormat="dd/mm/yy"
+          [showIcon]="true"
+          iconDisplay="input"
+          [appendTo]="'body'"
+          placeholder="dd/mm/aaaa"
+          inputStyleClass="w-full"
+        />
+      </div>
+
+      <!-- Fim do contrato -->
+      <div class="field">
+        <label class="field-label" for="dataFimContrato"><i class="pi pi-calendar-times"></i> Fim do contrato</label>
+        <p-datepicker
+          inputId="dataFimContrato"
+          [ngModel]="dataFimContrato()"
+          (ngModelChange)="dataFimContrato.set($event)"
+          dateFormat="dd/mm/yy"
+          [showIcon]="true"
+          iconDisplay="input"
+          [appendTo]="'body'"
+          placeholder="dd/mm/aaaa"
+          inputStyleClass="w-full"
+        />
+      </div>
+
+      <!-- Próximo reajuste -->
+      <div class="field">
+        <label class="field-label" for="dataProximoReajuste"><i class="pi pi-refresh"></i> Próximo reajuste</label>
+        <p-datepicker
+          inputId="dataProximoReajuste"
+          [ngModel]="dataProximoReajuste()"
+          (ngModelChange)="dataProximoReajuste.set($event)"
+          dateFormat="dd/mm/yy"
+          [showIcon]="true"
+          iconDisplay="input"
+          [appendTo]="'body'"
+          placeholder="dd/mm/aaaa"
+          inputStyleClass="w-full"
+        />
+      </div>
+
+      <!-- Responsável -->
+      <div class="field">
+        <label class="field-label" for="responsavel"><i class="pi pi-user"></i> Responsável interno</label>
+        <input
+          pInputText
+          id="responsavel"
+          name="responsavel"
+          [ngModel]="responsavel()"
+          (ngModelChange)="responsavel.set($event)"
+          placeholder="Opcional"
+        />
+      </div>
+
+      <!-- E-mail -->
+      <div class="field">
+        <label class="field-label" for="contatoEmail"><i class="pi pi-envelope"></i> E-mail do contato</label>
+        <input
+          pInputText
+          id="contatoEmail"
+          name="contatoEmail"
+          type="email"
+          [ngModel]="contatoEmail()"
+          (ngModelChange)="contatoEmail.set($event)"
+          placeholder="Opcional"
+        />
+      </div>
+
+      <!-- Telefone -->
+      <div class="field">
+        <label class="field-label" for="contatoTelefone"><i class="pi pi-phone"></i> Telefone do contato</label>
+        <input
+          pInputText
+          id="contatoTelefone"
+          name="contatoTelefone"
+          [ngModel]="contatoTelefone()"
+          (ngModelChange)="contatoTelefone.set($event)"
+          placeholder="Opcional"
+        />
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
     <!-- Certificado atual (edição) -->
     @if (isEdit() && currentCertDate()) {
       <p-message [severity]="certStatusSeverity()" style="display: block; margin-bottom: 1.25rem">

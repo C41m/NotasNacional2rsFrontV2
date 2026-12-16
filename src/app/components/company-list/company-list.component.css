@@ -8,3 +8,5 @@
   color: var(--p-amber-700);
   font-size: 0.8rem;
 }
+
+.carteira-filter { min-width: 10rem; }

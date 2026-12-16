@@ -103,6 +103,17 @@
     </p-iconfield>
 
     <div class="inline-gap toolbar-actions">
+      <p-select
+        [options]="statusFilterOptions"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="statusFilter.set($event)"
+        optionLabel="label"
+        optionValue="value"
+        [showClear]="false"
+        [disabled]="loading()"
+        styleClass="carteira-filter"
+        ariaLabel="Filtrar por status da carteira"
+      />
       <div class="seg-group" role="group" aria-label="Filtro de certificado">
         <button
           type="button"
@@ -164,7 +175,7 @@
       paginatorDropdownAppendTo="body"
       [sortField]="'nome'"
       [sortOrder]="1"
-      [tableStyle]="{ 'min-width': '60rem' }"
+      [tableStyle]="{ 'min-width': '70rem' }"
     >
       <ng-template #header>
         <tr>
@@ -172,6 +183,7 @@
           <th scope="col" class="col-id col-center">ID Domínio</th>
           <th scope="col" pSortableColumn="nome" class="col-empresa col-left">Empresa <p-sorticon field="nome" /></th>
           <th scope="col" pSortableColumn="cnpj" class="col-cnpj col-center">CNPJ <p-sorticon field="cnpj" /></th>
+          <th scope="col" class="col-carteira col-center">Carteira</th>
           <th scope="col" class="col-acesso col-center">Acesso</th>
           <th scope="col" pSortableColumn="validade_cert" class="col-cert col-center">Certificado <p-sorticon field="validade_cert" /></th>
           <th scope="col" class="col-acao col-center">Ações</th>
@@ -208,6 +220,20 @@
 
           <td class="col-cnpj col-center">
             <span class="table-code">{{ formatCnpj(company.cnpj) }}</span>
+          </td>
+
+          <td class="col-carteira col-left">
+            <div class="cert-cell">
+              <p-tag [value]="statusLabel(company)" [severity]="statusSeverity(company)" />
+              @if (company.segmento || company.regime) {
+                <span class="text-dim text-xs">
+                  {{ company.segmento || company.regime }}
+                  @if (company.segmento && company.regime) {
+                    · {{ company.regime }}
+                  }
+                </span>
+              }
+            </div>
           </td>
 
           <td class="col-acesso col-center">
@@ -285,7 +311,7 @@
 
       <ng-template #emptymessage>
         <tr>
-          <td colspan="7">
+          <td colspan="8">
             @if (loading()) {
               <div class="empty-skeletons">
                 @for (row of [1, 2, 3, 4, 5]; track row) {
@@ -303,8 +329,8 @@
               <div class="empty-state">
                 <i class="pi pi-building" aria-hidden="true"></i>
                 <h3>Nenhuma empresa encontrada</h3>
-                <p>Nenhuma empresa corresponde à busca ou ao filtro de certificado.</p>
-                <p-button label="Limpar busca e filtro" icon="pi pi-times" (onClick)="clearFilters()" severity="secondary" [text]="true" />
+                <p>Nenhuma empresa corresponde à busca ou aos filtros selecionados.</p>
+                <p-button label="Limpar busca e filtros" icon="pi pi-times" (onClick)="clearFilters()" severity="secondary" [text]="true" />
               </div>
             } @else {
               <div class="empty-state">
