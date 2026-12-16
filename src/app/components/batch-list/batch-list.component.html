@@ -139,6 +139,11 @@
                 </div>
                 <span class="meter-value">{{ progressOf(batch) }}%</span>
               </div>
+              @if (batch.step) {
+                <span class="text-muted text-sm" style="display: block; margin-top: 0.25rem">
+                  {{ batch.step }}
+                </span>
+              }
             </td>
 
             <td style="text-align: center">

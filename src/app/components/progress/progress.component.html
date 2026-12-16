@@ -64,13 +64,29 @@
     <div class="section">
       <div class="row-between" style="margin-bottom: 0.75rem">
         <span class="field-label" style="margin: 0">Progresso Geral</span>
-        <span class="text-primary mono" style="font-weight: 700">{{ overallPct() }}%</span>
+        <span class="text-primary mono" style="font-weight: 700">
+          @if (overallIndeterminate()) {
+            <i class="pi pi-spin pi-spinner" aria-label="Em andamento"></i>
+          } @else {
+            {{ overallPct() }}%
+          }
+        </span>
       </div>
-      <p-progressbar [value]="overallPct()" [showValue]="false" styleClass="w-full" />
+      <p-progressbar
+        [value]="overallPct()"
+        [mode]="overallIndeterminate() ? 'indeterminate' : 'determinate'"
+        [showValue]="false"
+        styleClass="w-full"
+      />
       <div class="row-between" style="margin-top: 0.75rem">
         <span class="stat-card-hint">{{ s.done }} de {{ s.total }} empresas</span>
         <span class="stat-card-hint mono">{{ totalNotas() }} notas processadas</span>
       </div>
+      @if (progressHint()) {
+        <div class="text-muted text-sm" style="margin-top: 0.5rem" aria-live="polite">
+          {{ progressHint() }}
+        </div>
+      }
     </div>
   }
 
@@ -243,7 +259,7 @@
               <span class="table-code">{{ formatCnpj(row.cnpj) }}</span>
             </td>
             <td style="text-align: center">
-              <span class="table-code">{{ row.notasDone }}</span>
+              <span class="table-code">{{ row.notasDone || row.notasRecebidas }}</span>
             </td>
             <td style="text-align: center">
               <span class="table-code" [class.text-muted]="row.novas === 0">{{ row.novas }}</span>

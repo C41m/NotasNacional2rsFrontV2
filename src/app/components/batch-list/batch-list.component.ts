@@ -23,6 +23,10 @@ interface BatchItem {
   datafim: string;
   createdAt: string;
   companyCount: number;
+  /** Percentual considerando a empresa em andamento (notas_done / notas_total). */
+  progressPct: number;
+  /** Texto curto do passo atual (ex.: empresa + mensagem). */
+  step: string;
 }
 
 @Component({
@@ -90,29 +94,67 @@ export class BatchListComponent implements OnInit, OnDestroy {
   private parseBatches(data: Record<string, Record<string, unknown>> | null): BatchItem[] {
     if (!data) return [];
     return Object.entries(data)
-      .map(([batchId, b]) => ({
-        batchId,
-        total: Number(b['total'] ?? 0),
-        done: Number(b['done'] ?? 0),
-        status: (b['status'] as BatchState) ?? 'queued',
-        datainicio: String(b['datainicio'] ?? ''),
-        datafim: String(b['datafim'] ?? ''),
-        createdAt: String(b['created_at'] ?? ''),
-        companyCount: Object.keys((b['companies'] as object) ?? {}).length
-      }))
+      .map(([batchId, b]) => {
+        const total = Number(b['total'] ?? 0);
+        const done = Number(b['done'] ?? 0);
+        const status = (b['status'] as BatchState) ?? 'queued';
+        const companies = (b['companies'] as Record<string, Record<string, unknown>>) ?? {};
+        const emCurso =
+          Object.values(companies).find(c => c['status'] === 'processing') ??
+          Object.values(companies).find(c => c['status'] === 'queued');
+
+        let progressPct = total > 0 ? Math.round((done / total) * 100) : 0;
+        let step = '';
+
+        if (status === 'queued') {
+          step = 'Na fila para começar';
+        } else if (status === 'cancelling') {
+          step = 'Cancelando…';
+        } else if (status === 'processing') {
+          if (total > 0 && done >= total) {
+            progressPct = 100;
+            step = 'Gerando arquivo ZIP e relatório…';
+          } else if (emCurso) {
+            const notasTotal = Number(emCurso['notas_total'] ?? 0);
+            const notasDone = Number(emCurso['notas_done'] ?? 0);
+            const fracao = notasTotal > 0 ? Math.min(notasDone / notasTotal, 1) : 0;
+            progressPct = total > 0 ? Math.round(((done + fracao) / total) * 100) : 0;
+            const nome = String(emCurso['nome'] ?? '').trim();
+            const mensagem = String(emCurso['mensagem'] ?? '').trim();
+            step = [nome, mensagem].filter(Boolean).join(' — ') || 'Processando…';
+          } else {
+            step = 'Processando…';
+          }
+        }
+
+        return {
+          batchId,
+          total,
+          done,
+          status,
+          datainicio: String(b['datainicio'] ?? ''),
+          datafim: String(b['datafim'] ?? ''),
+          createdAt: String(b['created_at'] ?? ''),
+          companyCount: Object.keys(companies).length,
+          progressPct,
+          step
+        };
+      })
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
   /** Só faz polling enquanto houver algo em andamento. */
   private syncAutoRefresh(): void {
-    const hasActive = this.batches().some(b => b.status === 'processing' || b.status === 'queued');
+    const hasActive = this.batches().some(
+      b => b.status === 'processing' || b.status === 'queued' || b.status === 'cancelling'
+    );
     if (hasActive) this.startAutoRefresh();
     else this.stopAutoRefresh();
   }
 
   private startAutoRefresh(): void {
     if (this.refreshSub) return;
-    this.refreshSub = interval(10_000).subscribe(() => this.loadBatches(true));
+    this.refreshSub = interval(3_000).subscribe(() => this.loadBatches(true));
   }
 
   private stopAutoRefresh(): void {
@@ -140,8 +182,7 @@ export class BatchListComponent implements OnInit, OnDestroy {
   }
 
   progressOf(batch: BatchItem): number {
-    if (!batch.total) return 0;
-    return Math.round((batch.done / batch.total) * 100);
+    return batch.progressPct;
   }
 
   shortId(batchId: string): string {

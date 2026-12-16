@@ -148,7 +148,52 @@ export class ProgressComponent implements OnInit, OnDestroy {
   readonly overallPct = computed(() => {
     const s = this.status();
     if (!s || s.total === 0) return 0;
-    return Math.round((s.done / s.total) * 100);
+    const emCurso = this.emCurso();
+    let fracao = 0;
+    if (emCurso) {
+      const totalEmpresa = Number(emCurso.notas_total ?? 0);
+      const doneEmpresa = Number(emCurso.notas_done ?? 0);
+      if (totalEmpresa > 0) fracao = Math.min(doneEmpresa / totalEmpresa, 1);
+    }
+    return Math.min(100, Math.round(((s.done + fracao) / s.total) * 100));
+  });
+
+  /** Empresa que está sendo processada/aguardando no lote atual. */
+  private readonly emCurso = computed(() => {
+    const companies = this.status()?.companies ?? {};
+    return (
+      Object.values(companies).find(c => c?.status === 'processing') ??
+      Object.values(companies).find(c => c?.status === 'queued') ??
+      null
+    );
+  });
+
+  /**
+   * Enquanto está consultando a ADN ainda não sabemos o total de notas da
+   * empresa; a barra fica indeterminada (animada) em vez de parada em 0%.
+   */
+  readonly overallIndeterminate = computed(() => {
+    const s = this.status();
+    if (!s || s.status !== 'processing') return false;
+    if (s.done >= s.total) return false; // já está gerando o arquivo ZIP
+    const atual = this.emCurso();
+    if (!atual) return true;
+    return Number(atual.notas_total ?? 0) <= 0;
+  });
+
+  /** Texto do passo atual para o usuário acompanhar onde está. */
+  readonly progressHint = computed(() => {
+    const s = this.status();
+    if (!s) return '';
+    if (s.status === 'queued') return 'Aguardando na fila para começar…';
+    if (s.status === 'cancelling') return 'Cancelando…';
+    if (s.status !== 'processing') return '';
+    if (s.done >= s.total) return 'Gerando arquivo ZIP e relatório…';
+    const atual = this.emCurso();
+    if (!atual) return '';
+    const nome = (atual.nome ?? '').trim();
+    const mensagem = (atual.mensagem ?? '').trim();
+    return [nome, mensagem].filter(Boolean).join(' — ') || 'Processando…';
   });
 
   readonly totalNotas = computed(() => {
@@ -312,7 +357,8 @@ export class ProgressComponent implements OnInit, OnDestroy {
       valorCancelado: c?.valorCancelado ?? 0,
       carregandoNotas: c?.carregando_notas ?? false,
       state: (c?.status as BatchState) ?? 'queued',
-      mensagem: c?.mensagem ?? ''
+      mensagem: c?.mensagem ?? '',
+      notasRecebidas: c?.notas_recebidas ?? 0
     }));
   });
 

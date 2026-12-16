@@ -41,6 +41,10 @@ export interface CompanyProgress {
   nome: string;
   empresa_id?: number;
   mensagem?: string;
+  /** Fase atual: consultando (ADN) | salvando | calculando | concluido. */
+  fase?: string;
+  /** Notas recebidas da ADN durante a consulta (antes de saber o total). */
+  notas_recebidas?: number;
 }
 
 export interface BatchStatus {
