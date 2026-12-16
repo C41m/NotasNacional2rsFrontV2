@@ -63,6 +63,7 @@ const GRUPOS_INTERNOS: NavGroup[] = [
   {
     label: 'Administração',
     items: [
+      { label: 'Carteira', path: '/carteira', icon: 'pi pi-briefcase' },
       { label: 'Empresas', path: '/companies', icon: 'pi pi-building' },
       { label: 'Usuários', path: '/usuarios', icon: 'pi pi-users' },
       { label: 'Configurações', path: '/configuracoes', icon: 'pi pi-cog', adminOnly: true }

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
+  CarteiraResumo,
   Company,
   CompanyAccess,
   CompanyAccessPassword,
@@ -115,6 +116,10 @@ export class ApiService {
 
   updateCompany(id: string | number, company: CompanyUpdate): Observable<Company> {
     return this.http.patch<Company>(`${this.baseUrl}/companies/${id}`, company);
+  }
+
+  getCarteiraResumo(): Observable<CarteiraResumo> {
+    return this.http.get<CarteiraResumo>(`${this.baseUrl}/companies/carteira/resumo`);
   }
 
   deleteCompany(id: string | number): Observable<void> {

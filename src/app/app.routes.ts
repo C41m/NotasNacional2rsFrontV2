@@ -59,6 +59,11 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'companies' },
       {
+        path: 'carteira',
+        loadComponent: () =>
+          import('./components/carteira/carteira.component').then(m => m.CarteiraComponent)
+      },
+      {
         path: 'companies',
         loadComponent: () =>
           import('./components/company-list/company-list.component').then(m => m.CompanyListComponent)

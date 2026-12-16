@@ -36,6 +36,7 @@ export class App implements OnInit {
   readonly authPage = signal(false);
 
   private readonly routeLabels: Record<string, string> = {
+    '/carteira': 'Carteira de clientes',
     '/companies': 'Empresas',
     '/companies/new': 'Empresas / Nova Empresa',
     '/notas/visao-geral': 'Notas / Visão Geral',
