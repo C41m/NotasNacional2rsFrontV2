@@ -47,6 +47,13 @@ export class CarteiraComponent implements OnInit {
     return Math.round((r.ativos / r.total) * 100);
   });
 
+  readonly percentualAtivosLabel = computed(() => {
+    const r = this.resumo();
+    if (!r || r.total === 0) return '0%';
+    if (r.ativos > 0 && this.percentualAtivos() === 0) return '<1%';
+    return `${this.percentualAtivos()}%`;
+  });
+
   readonly novosMesAtual = computed(() => this.ultimoTotal(this.resumo()?.novos_por_mes ?? []));
   readonly perdidosMesAtual = computed(() => this.ultimoTotal(this.resumo()?.perdidos_por_mes ?? []));
 
